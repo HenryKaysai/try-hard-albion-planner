@@ -1,0 +1,116 @@
+# Try Hard Albion Planner
+
+Páginas web simples para decidir **qual recurso refinado vale a pena especializar** no Albion Online: compara preços entre cidades, calcula o lucro de refinar, mostra rotas por zonas seguras e onde coletar.
+
+Não é afiliado à Sandbox Interactive nem ao Albion Online. Projeto de fã, feito com dados da comunidade.
+
+## O que ele faz
+
+Há uma página por recurso (`docs/couro.html`, `barras.html`, `tabuas.html`, `tecido.html`, `pedra.html`). Cada uma mostra:
+
+- **Refinar na cidade escolhida:** custo por refino (bruto mais o refinado do tier anterior, já com o retorno de materiais), melhor lucro e quanto cada unidade bruta vale refinando contra vender bruta.
+- **Lucro por cidade de venda:** uma coluna por cidade, com lucro, preço e volume vendido por dia. A melhor fica destacada.
+- **Rotas seguras:** caminho, zona por zona, da cidade de refino até cada cidade de venda, usando só zonas azuis (seguras) e amarelas, sem vermelhas ou pretas.
+- **Mapa e zonas de coleta:** mapa do continente real com as rotas e as zonas com mais recurso T4/T5 perto da cidade do recurso.
+
+Controles: servidor (América, Europa, Ásia), cidade de refino (por padrão a cidade com bônus do recurso), premium, ignorar Caerleon e "só até T5".
+
+## De onde saem os dados
+
+| Dado | Fonte | Quando é buscado |
+|---|---|---|
+| Preços de venda atuais e histórico (média e volume por dia) | API pública do [Albion Online Data Project](https://www.albion-online-data.com/) (`*.albion-online-data.com/api/v2/stats`) | Ao vivo, no navegador, a cada visita ou clique em "Buscar preços" |
+| Tipos de zona, saídas entre zonas, recursos por zona | [`ao-data/ao-bin-dumps`](https://github.com/ao-data/ao-bin-dumps) (arquivo `cluster/world.json`, extraído dos arquivos do jogo) | Ao rodar `build.py`, que baixa uma vez para `data/` |
+
+Os preços da API vêm de **jogadores que rodam o [cliente do Albion Data](https://github.com/ao-data/albiondata-client)**. O cliente observa o tráfego de rede do jogo quando você abre o mercado e envia os preços para o projeto. Sem alguém abrindo o mercado de um item numa cidade, esse item fica sem preço ali.
+
+Se faltar a ordem de venda atual, a página usa a média do histórico dos últimos 5 dias e marca o valor com `~`.
+
+## Como usar (só ver os dados)
+
+Não precisa instalar nada. Abra um arquivo de `docs/` no navegador, por exemplo `docs/couro.html`, ou use o site se o GitHub Pages estiver ligado neste repositório. A página busca os preços sozinha.
+
+## Para os dados ficarem bons: rode o cliente
+
+O que aparece na página depende de alguém coletar. Para ajudar (e atualizar os preços que você quer ver):
+
+1. Instale o [albiondata-client](https://github.com/ao-data/albiondata-client/releases) do seu sistema.
+2. Deixe-o aberto enquanto joga.
+3. No jogo, abra o mercado das cidades e dos itens que importam (brutos e refinados, T3 a T5, aba de venda).
+4. Na página, clique em **Buscar preços**. Os dados novos podem levar alguns minutos para aparecer na API.
+
+### Linux
+
+```bash
+mkdir -p ~/.local/bin
+curl -L https://github.com/ao-data/albiondata-client/releases/latest/download/update-linux-amd64.gz | gzip -d > ~/.local/bin/albiondata-client
+chmod u+x ~/.local/bin/albiondata-client
+# Debian/Ubuntu: dependências
+sudo apt install libpcap-dev libwebkitgtk-6.0-4 libjavascriptcoregtk-6.0-1
+# permissão para capturar tráfego sem sudo
+sudo setcap cap_net_raw,cap_net_admin=eip ~/.local/bin/albiondata-client
+~/.local/bin/albiondata-client
+```
+
+**Aviso sobre containers (distrobox/podman rootless):** dentro de um container sem root de verdade, o `setcap` e até o `sudo` não dão poder sobre as placas de rede do host, e a captura falha com `Operation not permitted`. Rode o cliente no host ou num container **rootful** (por exemplo `distrobox create --root ...`). Em sistemas imutáveis (Fedora Atomic, Aurora, Bazzite) o container rootful evita mexer no sistema base.
+
+No Windows e no macOS, siga as instruções do repositório do cliente.
+
+## Como regenerar as páginas (rotas, mapa, zonas)
+
+Precisa só de **Python 3.8 ou mais novo** (biblioteca padrão, sem dependências) e de internet na primeira vez.
+
+```bash
+python3 build.py
+```
+
+Isso baixa `data/world.json` (~20 MB, ignorado pelo git), recalcula as rotas, o mapa e as zonas de coleta e escreve as páginas em `docs/`. Os preços **não** passam pelo script: continuam sendo buscados ao vivo pelo navegador. Rode de novo se o jogo mudar o mapa.
+
+Estrutura:
+
+```
+build.py              gera docs/ a partir dos dados oficiais do jogo
+templates/page.html   molde das páginas (HTML, CSS e JS num só arquivo)
+docs/                 páginas geradas, prontas para abrir
+data/                 world.json baixado (não vai para o git)
+```
+
+Para adicionar um recurso ou mudar uma cidade, edite a lista `RESOURCES` e o dicionário `CITIES` no topo de `build.py`.
+
+## Como o lucro é calculado
+
+```
+custo por refino = (qtd bruta x preço do bruto + preço do refinado do tier anterior) x (1 - retorno)
+receita líquida  = preço de venda x (1 - imposto - taxa de ordem)
+lucro            = receita líquida - custo por refino
+vale por bruto   = (receita líquida - refinado anterior x (1 - retorno)) / (qtd bruta x (1 - retorno))
+```
+
+Valores usados (confira no jogo, eles podem mudar):
+
+- **Quantidade de bruto por refino:** 2, 3, 4, 5, 5 para T4 a T8, mais 1 refinado do tier anterior.
+- **Retorno de materiais:** 36,7% na cidade com bônus do recurso, 15,2% nas outras, sem foco.
+- **Imposto de venda:** 4% com premium, 8% sem. Mais 2,5% de taxa de ordem.
+- **Cidades com bônus:** Martlock (couro), Thetford (barras), Fort Sterling (tábuas), Lymhurst (tecido), Bridgewatch (pedra).
+- Usa a **ordem de venda mais barata** de cada cidade, qualidade normal, encantamento .0.
+
+## Limitações (leia antes de confiar nos números)
+
+- **Preço não é venda real.** A ordem de venda mais barata do momento não é o preço pelo qual as pessoas compram. Use o volume por dia como sinal de demanda.
+- **Dados velhos enganam.** Confira a idade e os valores com `~`, que são médias do histórico.
+- **Não conta** a taxa da estação de refino, o foco, o tempo de coleta nem o risco de viagem.
+- **Rotas:** menor número de zonas seguras com os dados do arquivo. Não contam portais nem estradas de Avalon. Confira no mapa do jogo.
+- **Zonas de coleta:** nos dados do arquivo, T4 e T5 aparecem só em poucas zonas azuis (T4) e em zonas vermelhas. Não foi possível confirmar onde há T4/T5 nas zonas amarelas, então a lista pode estar incompleta. Para pele, a contagem é de animais.
+- **Zona vermelha:** se você morrer, perde o equipamento.
+
+## Créditos e aviso legal
+
+- Preços: [Albion Online Data Project](https://www.albion-online-data.com/) e seus colaboradores.
+- Dados do jogo: [`ao-data/ao-bin-dumps`](https://github.com/ao-data/ao-bin-dumps).
+- Cliente de coleta: [`ao-data/albiondata-client`](https://github.com/ao-data/albiondata-client) (MIT).
+- Albion Online é marca da Sandbox Interactive GmbH. Este projeto não é afiliado nem endossado por ela.
+- Este repositório não inclui os dados do jogo, só o código que os lê. Siga os termos de cada fonte ao usar os dados.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__NAME__ - Albion</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#14161a;color:#e6e6e6;margin:0;padding:20px;max-width:1200px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 6px}
+.nav{margin:6px 0 14px;font-size:14px}.nav a{color:#7fb0ff;margin-right:12px;text-decoration:none}.nav a.on{color:#fff;font-weight:700}
+.sub{color:#999;font-size:13px;margin-bottom:10px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:14px}
+select,button{background:#23272e;color:#e6e6e6;border:1px solid #3a404a;border-radius:6px;padding:7px 10px;font-size:14px}
+button{cursor:pointer;background:#2d6cdf;border-color:#2d6cdf}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 9px;border-bottom:1px solid #2a2f37;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{background:#1b1e24}
+small{color:#8a8f98;display:block;font-size:11.5px}
+.g{color:#4ade80;font-weight:600}.r{color:#f87171}.m{color:#888}.top{background:#18301f}
+#msg{margin:8px 0;color:#bbb}.note{color:#999;font-size:12.5px;margin-top:14px;line-height:1.55}
+.warn{background:#2a2312;border:1px solid #5a4a1a;border-radius:8px;padding:10px 12px;font-size:13px;color:#e9d9a6;margin-top:16px;line-height:1.5}
+</style></head><body>
+<h1>__NAME__ (__RAWNAME__ e __REFNAME__)</h1>
+<div class="nav">__NAV__</div>
+<div class="bar">
+ <label>Servidor <select id="srv"><option value="west">América (West)</option><option value="europe">Europa</option><option value="east">Ásia (East)</option></select></label>
+ <label>Cidade de refino <select id="rc"></select></label>
+ <label><input type="checkbox" id="prem" checked> Premium</label>
+ <label><input type="checkbox" id="noc" checked> Ignorar Caerleon</label>
+ <label><input type="checkbox" id="t5" checked> Só até T5</label>
+ <button id="go">Buscar preços</button>
+</div>
+<div id="msg"></div>
+<h2>Refinar em <span id="rcn"></span></h2>
+<table><thead><tr><th>Tier</th><th>__RAWNAME__ (bruto)</th><th>__REFNAME__ do tier anterior</th><th>Custo por refino</th><th>Melhor lucro</th><th>Vale por unidade bruta</th><th>Vender bruto aqui</th></tr></thead><tbody id="t1"></tbody></table>
+<h2>Lucro por refino, por cidade de venda</h2>
+<table><thead id="h2"></thead><tbody id="t2"></tbody></table>
+__GATHER__<h2>Rotas seguras (sem zona vermelha ou preta)</h2><div id="rt"></div><div class="warn">Rotas calculadas com os dados oficiais das zonas do jogo (ao-bin-dumps). Não contam portais, estradas de Avalon, zonas com mudança de tipo recente nem a sua rota exata a cavalo. Zonas amarelas permitem PvP; confira no jogo o que se perde ao morrer nelas. Confira no mapa do jogo antes de viajar.</div>
+<div class="note">
+Lucro = receita líquida (preço de venda menos 4% ou 8% de imposto e 2,5% de ordem) menos o custo de refinar. Retorno de materiais: 36,7% na cidade com bônus (__BONUS__) e 15,2% nas outras, sem foco. Receitas: 2, 3, 4, 5 e 5 brutos para T4 a T8, mais 1 refinado do tier anterior. Não conta a taxa da estação.
+"~" marca estimativa pela média do histórico dos últimos dias. Abaixo de cada preço: o volume médio vendido por dia. Preços de ordens atuais têm prioridade sobre o histórico.
+</div>
+<script>
+const KEY="__KEY__",REF="__REF__",BONUS="__BONUS__";
+const CITIES=["Caerleon","Bridgewatch","Fort Sterling","Lymhurst","Martlock","Thetford"];
+__ROUTES_JS__
+function routes(rc,sc){const el=$("rt");let h="";
+ for(const c of sc){const r=ROUTES[rc]?.[c];if(!r)continue;h+=`<p><b>${rc} → ${c}</b> (${r.z.length-1} zonas${r.y?`, ${r.y} amarela(s)`:", todas azuis/seguras"}):<br><span class="m">${r.z.join(" › ")}</span></p>`;}
+ el.innerHTML=h||'<p class="m">Sem rota calculada para essa seleção.</p>';}
+const QTY={4:2,5:3,6:4,7:5,8:5};
+const $=id=>document.getElementById(id);
+let P={},D={},H={};
+$("rc").innerHTML=CITIES.map(c=>`<option ${c===BONUS?"selected":""}>${c}</option>`).join("");
+const fmt=n=>Math.round(n).toLocaleString("pt-BR");
+function ids(){const o=[];for(let t=4;t<=8;t++)o.push(`T${t}_${KEY}`);for(let t=3;t<=8;t++)o.push(`T${t}_${REF}`);return o;}
+const base=()=>`https://${$("srv").value}.albion-online-data.com/api/v2/stats`;
+const locs=CITIES.map(encodeURIComponent).join(",");
+async function load(){
+ $("msg").textContent="Buscando…";
+ try{const r=await fetch(`${base()}/prices/${ids().join(",")}?locations=${locs}&qualities=1`);
+  if(!r.ok)throw new Error(r.status===429?"Limite da API: espere 1 minuto e clique em Buscar.":"Erro "+r.status);
+  P={};D={};H={};
+  for(const d of await r.json()){if(!d.sell_price_min)continue;(P[d.item_id]??={})[d.city]=d.sell_price_min;(D[d.item_id]??={})[d.city]=d.sell_price_min_date;}
+  let ok=false;
+  try{const f=d=>d.toISOString().slice(0,10);
+   const hr=await fetch(`${base()}/history/${ids().join(",")}?locations=${locs}&time-scale=24&qualities=1&date=${f(new Date(Date.now()-10*864e5))}&end_date=${f(new Date())}`);
+   if(hr.ok){ok=true;for(const e of await hr.json()){const a=e.data.slice(-5);const n=a.reduce((x,y)=>x+y.item_count,0);if(!n)continue;
+    (H[e.item_id]??={})[e.location]={avg:a.reduce((x,y)=>x+y.avg_price*y.item_count,0)/n,vol:n/a.length};}}}catch(e){}
+  $("msg").textContent=ok?"Preços e histórico carregados.":"Preços carregados (histórico indisponível agora).";
+  calc();
+ }catch(e){$("msg").textContent=e.message;}
+}
+function price(id,c){const l=P[id]?.[c],h=H[id]?.[c];if(l)return{p:l,est:false,vol:h?h.vol:null};if(h)return{p:h.avg,est:true,vol:h.vol};return null;}
+function sellCities(rc){return CITIES.filter(c=>c!==rc&&!($("noc").checked&&c==="Caerleon"));}
+function calc(){
+ const rc=$("rc").value,ret=rc===BONUS?0.367:0.152,tax=($("prem").checked?0.04:0.08)+0.025,maxT=$("t5").checked?5:8,sc=sellCities(rc);
+ $("rcn").textContent=`${rc} (retorno de materiais ${(ret*100).toFixed(1).replace(".",",")}%)`;
+ let h="<tr><th>Tier</th>"+sc.map(c=>`<th>${c}</th>`).join("")+"</tr>",a="",b="";
+ for(let t=4;t<=maxT;t++){
+  const rpx=price(`T${t}_${KEY}`,rc),ppx=price(`T${t-1}_${REF}`,rc),ref=`T${t}_${REF}`;
+  if(!rpx||!ppx){a+=`<tr><td>T${t}</td><td colspan=6 class="m">sem dados de preço do bruto ou do refinado anterior em ${rc}</td></tr>`;b+=`<tr><td>T${t}</td><td colspan=${sc.length} class="m">sem custo calculável</td></tr>`;continue;}
+  const cost=(QTY[t]*rpx.p+ppx.p)*(1-ret);
+  const cells=sc.map(c=>{const x=price(ref,c);if(!x)return null;const net=x.p*(1-tax);return{c,x,net,profit:net-cost};});
+  const valid=cells.filter(Boolean),bestc=valid.sort((p,q)=>q.profit-p.profit)[0];
+  const perraw=bestc?(bestc.net-ppx.p*(1-ret))/(QTY[t]*(1-ret)):null;
+  const rawBest=price(`T${t}_${KEY}`,rc);
+  a+=`<tr><td>T${t}</td><td>${rpx.est?"~":""}${fmt(rpx.p)}</td><td>${ppx.est?"~":""}${fmt(ppx.p)}</td><td>${fmt(cost)}</td>`+
+   (bestc?`<td class="${bestc.profit>0?"g":"r"}">${fmt(bestc.profit)}<small>${bestc.c}</small></td><td>${fmt(perraw)}</td><td class="${perraw>rawBest.p?"g":"r"}">${rawBest.est?"~":""}${fmt(rawBest.p)}<small>${((perraw/rawBest.p-1)*100).toFixed(0)}% ${perraw>rawBest.p?"a mais refinando":"a menos refinando"}</small></td>`:`<td colspan=3 class="m">sem preço de venda</td>`)+"</tr>";
+  b+=`<tr><td>T${t}</td>`+sc.map(c=>{const z=cells.find(e=>e&&e.c===c);if(!z)return`<td class="m">sem dados</td>`;
+   const top=bestc&&bestc.c===c;return`<td class="${top?"top ":""}"><span class="${z.profit>0?"g":"r"}">${fmt(z.profit)}</span><small>${z.x.est?"~":""}${fmt(z.x.p)}${z.x.vol?" · "+fmt(z.x.vol)+"/dia":""}</small></td>`;}).join("")+"</tr>";
+ }
+ routes(rc,sc);$("t1").innerHTML=a;$("h2").innerHTML=h;$("t2").innerHTML=b;
+}
+$("go").onclick=load;["rc","prem","noc","t5"].forEach(i=>$(i).onchange=calc);load();
+</script></body></html>
