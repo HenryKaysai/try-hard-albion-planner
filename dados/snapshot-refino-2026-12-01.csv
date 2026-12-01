@@ -1,0 +1,26 @@
+recurso,tier,cidade_refino,bruto,refinado_anterior,custo_refino_ret36.7,melhor_venda_outras_cidades,lucro_liquido_6.5pct,margem_pct
+HIDE,4,Martlock,117,185,265,329,42,16
+HIDE,5,Martlock,610,290,1342,1555,112,8
+HIDE,6,Martlock,1518,1395,4727,6111,987,21
+HIDE,7,Martlock,,,,,,
+HIDE,8,Martlock,,,,,,
+ORE,4,Thetford,115,,,,,
+ORE,5,Thetford,,,,,,
+ORE,6,Thetford,773,954,2561,3074,313,12
+ORE,7,Thetford,,,,,,
+ORE,8,Thetford,,,,,,
+WOOD,4,Fort Sterling,102,310,325,324,-22,-7
+WOOD,5,Fort Sterling,342,223,791,871,24,3
+WOOD,6,Fort Sterling,821,820,2598,3099,300,12
+WOOD,7,Fort Sterling,3022,3197,11588,14550,2016,17
+WOOD,8,Fort Sterling,9566,10348,36827,36000,-3167,-9
+FIBER,4,Lymhurst,,,,,,
+FIBER,5,Lymhurst,468,228,1033,1215,103,10
+FIBER,6,Lymhurst,,,,,,
+FIBER,7,Lymhurst,2079,,,,,
+FIBER,8,Lymhurst,,,,,,
+ROCK,4,Bridgewatch,13,158,116,267,133,114
+ROCK,5,Bridgewatch,130,,,,,
+ROCK,6,Bridgewatch,559,249,1573,1599,-78,-5
+ROCK,7,Bridgewatch,1942,,,,,
+ROCK,8,Bridgewatch,9923,,,,,

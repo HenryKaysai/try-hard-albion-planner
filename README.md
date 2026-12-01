@@ -69,6 +69,10 @@ sudo setcap cap_net_raw,cap_net_admin=eip ~/.local/bin/albiondata-client
 
 No Windows e no macOS, siga as instruções do repositório do cliente.
 
+## Pesquisa e dados
+
+`pesquisa/` tem o resumo das pesquisas com fontes; `dados/` tem planilhas CSV (receitas de crafting, foto de preços de refino de 2026-12-01 e IDs dos sets de coleta).
+
 ## Novidades
 
 - Seletor de encantamento (.0 a .4) em cada página de recurso.
