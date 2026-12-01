@@ -32,6 +32,7 @@ RESOURCES = [
 CITIES = {"Martlock": "3004", "Thetford": "0000", "Fort Sterling": "4000",
           "Lymhurst": "1000", "Bridgewatch": "2000", "Caerleon": "3003"}
 TIERS = (3, 4, 5, 6, 7, 8)
+TOOLS = {"HIDE": "KNIFE", "ORE": "PICK", "WOOD": "AXE", "FIBER": "SICKLE", "ROCK": "HAMMER"}
 
 
 def load_world():
@@ -142,7 +143,8 @@ def biome_levels(clusters):
 def nav_html(active):
     links = "".join(f'<a href="{r[0]}.html"{" class=on" if r[0] == active else ""}>{r[3]}</a>' for r in RESOURCES)
     pl = "".join(f'<a href="plano-{x}.html"{" class=on" if active == "plano-" + x else ""}>Plano {x.upper()}</a>' for x in "abcd")
-    return links + f'<a href="crafting.html"{" class=on" if active == "crafting" else ""}>Crafting</a>' + pl
+    ex = "".join(f'<a href="{k}.html"{" class=on" if active == k else ""}>{n}</a>' for k, n in (("roadmap", "Roadmap"), ("pesca", "Pesca"), ("ilha", "Ilha")))
+    return links + f'<a href="crafting.html"{" class=on" if active == "crafting" else ""}>Crafting</a>' + ex + pl
 
 
 def main():
@@ -178,7 +180,7 @@ def main():
         graph = json.dumps({"z": zones, "cities": CITIES}, ensure_ascii=False, separators=(",", ":"))
         nav = nav_html(fname)
         page = (template.replace("__NAME__", name).replace("__KEY__", res).replace("__REF__", ref)
-                .replace("__RAWNAME__", rawname).replace("__REFNAME__", refname).replace("__BONUS__", home)
+                .replace("__RAWNAME__", rawname).replace("__REFNAME__", refname).replace("__BONUS__", home).replace("__TOOL__", TOOLS[res])
                 .replace("__NAV__", nav).replace("__GRAPH__", graph))
         with open(os.path.join(ROOT, "docs", fname + ".html"), "w", encoding="utf8") as f:
             f.write(page)
@@ -191,10 +193,11 @@ def main():
         f.write(ctpl.replace("__STYLE__", style).replace("__NAV__", nav_html("crafting")).replace("__RECIPES__", json.dumps(rec, separators=(",", ":"))))
     print("ok crafting", len(rec), "itens")
 
-    for k in "abcd":
-        with open(os.path.join(ROOT, "docs", f"plano-{k}.html"), "w", encoding="utf8") as f:
-            f.write(plans.render(k, nav_html("plano-" + k), style))
-    links = "".join(f'<li><a href="{r[0]}.html">{r[3]}</a> ({r[4]} e {r[5]})</li>' for r in RESOURCES) + '<li><a href="crafting.html">Crafting</a> (itens feitos com os refinados)</li>' + "".join(f'<li><a href="plano-{x}.html">Plano {x.upper()}</a></li>' for x in "abcd")
+    for k in plans.PLANS:
+        fn = k if plans.PLANS[k].get("hub") else "plano-" + k
+        with open(os.path.join(ROOT, "docs", fn + ".html"), "w", encoding="utf8") as f:
+            f.write(plans.render(k, nav_html(fn), style))
+    links = "".join(f'<li><a href="{r[0]}.html">{r[3]}</a> ({r[4]} e {r[5]})</li>' for r in RESOURCES) + '<li><a href="crafting.html">Crafting</a> (itens feitos com os refinados)</li>' + "".join(f'<li><a href="{x}.html">{x.title()}</a></li>' for x in ("roadmap", "pesca", "ilha")) + "".join(f'<li><a href="plano-{x}.html">Plano {x.upper()}</a></li>' for x in "abcd")
     index = ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
              '<title>Try Hard Albion Planner</title><style>body{font-family:system-ui,sans-serif;background:#14161a;color:#e6e6e6;'
              'padding:24px;max-width:700px}a{color:#7fb0ff}</style></head><body><h1>Try Hard Albion Planner</h1>'

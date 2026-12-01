@@ -17,9 +17,17 @@ __STYLE__
 <div class="tiers" id="tiers"></div>
 <div class="tiernote">T3 a T8 = nível do recurso. Trocar o tier recalcula tudo: lucro, zonas, rotas, mapa e melhor base.</div>
 
+<div class="label">Encantamento do material</div>
+<div class="tiers" id="ench"></div>
+<div class="tiernote">.0 = normal. Material encantado (.1 a .4) vale muito mais, mas quase ninguém vende o bruto encantado: se faltar preço, aparece "sem dados". Se você mesmo coleta, o bruto não custa nada: olhe o "vale por unidade bruta".</div>
+
 <div id="verdict"></div>
 <div class="cards" id="cards"></div>
 <div id="base"></div>
+
+<section class="card" id="gearc"><h2>Set de coleta para <span class="gn"></span> T<span class="gt"></span></h2>
+<p class="desc">Conjunto de coletor para __RAWNAME__: ferramenta + gorro, veste, botas e mochila. Cada peça mostra o menor preço de agora entre as cidades. Muda junto com o tier.</p>
+<div id="gear" class="gear"></div><div class="note" id="gearn"></div></section>
 
 <section class="card"><h2>2. Ajustes</h2><p class="desc">Os padrões já funcionam. Mude só se quiser comparar cenários (outra cidade, sem premium etc.).</p>
 <div class="bar">
@@ -79,19 +87,20 @@ __STYLE__
 <footer>Projeto de fã, sem vínculo com a Sandbox Interactive. Dados: Albion Online Data Project e ao-bin-dumps.</footer>
 </div>
 <script>
-const KEY="__KEY__",REF="__REF__",BONUS="__BONUS__";
+const KEY="__KEY__",REF="__REF__",BONUS="__BONUS__",TOOL="__TOOL__";
 const G=__GRAPH__;
 const CITIES=["Caerleon","Bridgewatch","Fort Sterling","Lymhurst","Martlock","Thetford"];
 const SAFE_CITIES=CITIES.filter(c=>c!=="Caerleon");
 const QTY={3:2,4:2,5:3,6:4,7:5,8:5};
 const $=id=>document.getElementById(id);
-let P={},D={},H={},timer=null,lastSig="",timerFired=false,TIER=5;
-try{const t=+localStorage.getItem("tier");if(t>=3&&t<=8)TIER=t;}catch(e){}
+let P={},D={},H={},timer=null,lastSig="",timerFired=false,TIER=5,ENCH=0;
+try{const t=+localStorage.getItem("tier");if(t>=3&&t<=8)TIER=t;const e=+localStorage.getItem("ench");if(e>=0&&e<=4)ENCH=e;}catch(e){}
+const eid=(t,b)=>`T${t}_${b}${ENCH?`_LEVEL${ENCH}@${ENCH}`:""}`;
 $("rc").innerHTML='<option value="auto">Automática (melhor lucro)</option>'+CITIES.map(c=>`<option>${c}</option>`).join("");
 $("dl").innerHTML='<option value="auto">Automático (maior lucro)</option>'+SAFE_CITIES.map(c=>`<option>${c}</option>`).join("");
 const fmt=n=>Math.round(n).toLocaleString("pt-BR");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function ids(){const o=[];for(let t=3;t<=8;t++)o.push(`T${t}_${KEY}`);for(let t=2;t<=8;t++)o.push(`T${t}_${REF}`);return o;}
+function ids(){const o=[];for(let t=3;t<=8;t++)o.push(eid(t,KEY));for(let t=2;t<=8;t++)o.push(eid(t,REF));return o;}
 const base=()=>`https://${$("srv").value}.albion-online-data.com/api/v2/stats`;
 const locs=CITIES.map(encodeURIComponent).join(",");
 async function load(){
@@ -105,7 +114,7 @@ async function load(){
    const hr=await fetch(`${base()}/history/${ids().join(",")}?locations=${locs}&time-scale=24&qualities=1&date=${f(new Date(Date.now()-10*864e5))}&end_date=${f(new Date())}`);
    if(hr.ok){ok=true;for(const e of await hr.json()){const a=e.data.slice(-5);const n=a.reduce((x,y)=>x+y.item_count,0);if(!n)continue;
     (H[e.item_id]??={})[e.location]={avg:a.reduce((x,y)=>x+y.avg_price*y.item_count,0)/n,vol:n/a.length};}}}catch(e){}
-  $("msg").textContent=(ok?"Preços e histórico carregados":"Preços carregados (histórico indisponível agora)")+" às "+new Date().toLocaleTimeString("pt-BR")+".";
+  $("msg").textContent=(ENCH?`Encantamento .${ENCH}. `:"")+(ok?"Preços e histórico carregados":"Preços carregados (histórico indisponível agora)")+" às "+new Date().toLocaleTimeString("pt-BR")+".";
   calc();
  }catch(e){$("msg").textContent=e.message;}
 }
@@ -117,7 +126,7 @@ const sellCities=rc=>CITIES.filter(c=>c!==rc&&!($("noc").checked&&c==="Caerleon"
 function plan(rc){
  const ret=rc===BONUS?0.367:0.152,tax=($("prem").checked?0.04:0.08)+0.025,sc=sellCities(rc),rows={};
  for(let t=3;t<=8;t++){
-  const rpx=price(`T${t}_${KEY}`,rc),ppx=price(`T${t-1}_${REF}`,rc),ref=`T${t}_${REF}`;
+  const rpx=price(eid(t,KEY),rc),ppx=price(eid(t-1,REF),rc),ref=eid(t,REF);
   if(!rpx||!ppx){rows[t]={t,miss:true};continue;}
   const cost=(QTY[t]*rpx.p+ppx.p)*(1-ret);
   const cells=sc.map(c=>{const x=price(ref,c);if(!x)return{c,none:true};const sp=sellP(x),net=sp*(1-tax);return{c,x,sp,net,profit:net-cost};});
@@ -168,7 +177,7 @@ function drawMap(home,deliv,dest,coll,collCol,stops,others){
   s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="#ff9f1a" stroke-width="3"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffb84d" font-size="12" font-weight="700" text-anchor="middle" stroke="#000" stroke-width="3" paint-order="stroke">${n+1}</text>`+flag(x+16,y+4,esc(z.n),"#ffb84d");});
  return s+"</svg>";}
 /* ---- zonas de coleta do tier escolhido, ranqueadas pelo valor atual ---- */
-function unitValue(pl_){let bestRaw=0;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const x=price(`T${TIER}_${KEY}`,c);if(x&&x.p>bestRaw)bestRaw=x.p;}
+function unitValue(pl_){let bestRaw=0;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const x=price(eid(TIER,KEY),c);if(x&&x.p>bestRaw)bestRaw=x.p;}
  const r=pl_.sel;return Math.max(bestRaw,r&&!r.miss&&r.perraw>0?r.perraw:0);}
 function zonesFor(home,pl_,allow){
  const u=unitValue(pl_),{d:dAll,prev:pAll}=dijk(home,allow||WITHRED),zs=[];
@@ -178,9 +187,19 @@ function zonesFor(home,pl_,allow){
  zs.sort((x,y)=>y.score-x.score);
  return{zs,top:zs.slice(0,10)};
 }
+/* ---- set de coleta ---- */
+const GY={4:10,5:20,6:30,7:50,8:70};let GP={};
+const gearIds=t=>[[`T${t}_2H_TOOL_${TOOL}`,"Ferramenta"],[`T${t}_HEAD_GATHERER_${KEY}`,"Gorro"],[`T${t}_ARMOR_GATHERER_${KEY}`,"Veste"],[`T${t}_SHOES_GATHERER_${KEY}`,"Botas"],[`T${t}_BACKPACK_GATHERER_${KEY}`,"Mochila"]];
+async function loadGear(){try{const all=[4,5,6,7,8].flatMap(t=>gearIds(t).map(x=>x[0]));
+ const r=await fetch(`${base()}/prices/${all.join(",")}?locations=${locs}&qualities=1`);GP={};
+ for(const d of await r.json()){if(!d.sell_price_min)continue;const g=GP[d.item_id];if(!g||d.sell_price_min<g.p)GP[d.item_id]={p:d.sell_price_min,c:d.city};}}catch(e){}drawGear();}
+function drawGear(){const t=Math.min(8,Math.max(4,TIER));document.querySelectorAll(".gt").forEach(e=>e.textContent=t);document.querySelectorAll(".gn").forEach(e=>e.textContent="__RAWNAME__".toLowerCase());
+ let tot=0,miss=0;const it=gearIds(t);
+ $("gear").innerHTML=it.map(([id,n])=>{const g=GP[id];if(g)tot+=g.p;else miss++;return`<div class="gp"><img src="https://render.albiononline.com/v1/item/${id}.png?size=96" width="72" height="72" alt="${n}" loading="lazy"><b>${n}</b><span>${g?fmt(g.p)+"<small>"+g.c+"</small>":"<small>sem preço</small>"}</span></div>`;}).join("")+`<div class="gp tot"><b>Total</b><span>${tot?fmt(tot):"—"}${miss?`<small>${miss} sem preço</small>`:""}</span></div>`;
+ $("gearn").innerHTML=`Bônus de rendimento do set completo em T${t}: <b>+${GY[t]}%</b> (valores da página oficial do jogo). ${TIER<4?"Set só existe a partir do T4. ":""}Preço mostrado = a ordem de venda mais barata; qualidade normal, encantamento .0.`;}
 /* ---- cálculo principal ---- */
 function calc(){
- document.querySelectorAll(".tn").forEach(e=>e.textContent=TIER);
+ document.querySelectorAll(".tn").forEach(e=>e.textContent=TIER);drawGear();
  let rcSel=$("rc").value,pl_;
  if(rcSel==="auto"){let best=null;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const p=plan(c);if(!best||p.profit>best.profit||(p.profit===best.profit&&c===BONUS))best=p;}pl_=best;}
  else pl_=plan(rcSel);
@@ -189,7 +208,9 @@ function calc(){
  /* botões de tier com o melhor lucro de cada um */
  $("tiers").innerHTML=[3,4,5,6,7,8].map(t=>{const r=pl_.rows[t],pr=r&&!r.miss&&r.best?r.best.profit:null;
   return`<button class="chip ${t===TIER?"on":""}" data-t="${t}">T${t}<small>${pr==null?"sem dados":`<span class="${pr>0?"pos":"neg"}">${pr>0?"+":""}${fmt(pr)}</span>`}</small></button>`;}).join("");
- document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{TIER=+b.dataset.t;try{localStorage.setItem("tier",TIER);}catch(e){}lastSig="";calc();});
+ $("ench").innerHTML=[0,1,2,3,4].map(e=>`<button class="chip ech ${e===ENCH?"on":""}" data-e="${e}">.${e}</button>`).join("");
+ document.querySelectorAll(".ech").forEach(b=>b.onclick=()=>{ENCH=+b.dataset.e;try{localStorage.setItem("ench",ENCH);}catch(e){}lastSig="";load();});
+ document.querySelectorAll(".chip[data-t]").forEach(b=>b.onclick=()=>{TIER=+b.dataset.t;try{localStorage.setItem("tier",TIER);}catch(e){}lastSig="";calc();});
  /* tabelas de refino do tier escolhido */
  let a="",b="",h="<tr><th>Tier</th>"+sc.map(c=>`<th>${c}</th>`).join("")+"</tr>";
  const cityProfit={};
@@ -268,5 +289,5 @@ function setTimer(){clearInterval(timer);if($("auto").checked)timer=setInterval(
 $("go").onclick=()=>{$("alert").style.display="none";load();};
 ["rc","dl","cr","prem","noc"].forEach(i=>$(i).onchange=()=>{lastSig="";calc();});
 $("auto").onchange=setTimer;
-setTimer();load();
+setTimer();load();loadGear();
 </script></body></html>

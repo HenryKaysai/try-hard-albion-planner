@@ -69,6 +69,12 @@ sudo setcap cap_net_raw,cap_net_admin=eip ~/.local/bin/albiondata-client
 
 No Windows e no macOS, siga as instruções do repositório do cliente.
 
+## Novidades
+
+- Seletor de encantamento (.0 a .4) em cada página de recurso.
+- Set de coleta com fotos (imagens do render oficial do Albion) e preços ao vivo.
+- Páginas `roadmap`, `pesca` e `ilha`.
+
 ## Planos de jogo
 
 `docs/plano-a.html` a `plano-d.html`: A = caminho recomendado (pele → couro em Martlock), B = coletor que abastece crafting, C = crafting/Black Market, D = flipping. Números são uma foto de 2026-12-01; fontes citadas em cada página.

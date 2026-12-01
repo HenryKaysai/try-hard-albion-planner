@@ -79,3 +79,10 @@ p.rt.sel{border-left-color:var(--good)}
 svg{max-width:100%;height:auto}
 footer{color:var(--muted);font-size:12px;margin-top:30px;text-align:center}
 @media (max-width:640px){body{padding:12px 10px 40px}h1{font-size:20px}.kpi .v{font-size:18px}}
+.gear{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.gp{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:110px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}
+.gp img{border-radius:6px}.gp.tot{justify-content:center;border-color:var(--good)}
+.gp span{font-weight:700}.gp small{font-weight:400}
+.chip.ech{min-width:56px}
+.roadmap{counter-reset:ph}.phase{border-left:4px solid var(--accent);background:var(--panel2);border-radius:8px;padding:10px 14px;margin:10px 0}
+.phase h3{margin:0 0 4px;font-size:15px}.phase .go-when{color:var(--muted);font-size:12.5px}
