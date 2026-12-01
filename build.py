@@ -159,7 +159,8 @@ def main():
                 edges[i].add(t)
                 edges[t].add(i)  # grafo não direcionado
 
-    template = open(os.path.join(ROOT, "templates", "page.html"), encoding="utf8").read()
+    style = open(os.path.join(ROOT, "templates", "style.css"), encoding="utf8").read()
+    template = open(os.path.join(ROOT, "templates", "page.html"), encoding="utf8").read().replace("__STYLE__", style)
     os.makedirs(os.path.join(ROOT, "docs"), exist_ok=True)
 
     for fname, res, ref, name, rawname, refname, home in RESOURCES:
@@ -185,7 +186,7 @@ def main():
     rec = recipes(load_items())
     ctpl = open(os.path.join(ROOT, "templates", "crafting.html"), encoding="utf8").read()
     with open(os.path.join(ROOT, "docs", "crafting.html"), "w", encoding="utf8") as f:
-        f.write(ctpl.replace("__NAV__", nav_html("crafting")).replace("__RECIPES__", json.dumps(rec, separators=(",", ":"))))
+        f.write(ctpl.replace("__STYLE__", style).replace("__NAV__", nav_html("crafting")).replace("__RECIPES__", json.dumps(rec, separators=(",", ":"))))
     print("ok crafting", len(rec), "itens")
 
     links = "".join(f'<li><a href="{r[0]}.html">{r[3]}</a> ({r[4]} e {r[5]})</li>' for r in RESOURCES) + '<li><a href="crafting.html">Crafting</a> (itens feitos com os refinados)</li>'

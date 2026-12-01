@@ -2,85 +2,162 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tecido - Albion</title>
 <style>
-body{font-family:system-ui,sans-serif;background:#14161a;color:#e6e6e6;margin:0;padding:20px;max-width:1200px}
-h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 6px}
-.nav{margin:6px 0 12px;font-size:14px}.nav a{color:#7fb0ff;margin-right:12px;text-decoration:none}.nav a.on{color:#fff;font-weight:700}
-.tiers{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
-.chip{background:#1e232b;border:2px solid #3a404a;border-radius:10px;padding:8px 14px;color:#e6e6e6;cursor:pointer;font-size:16px;font-weight:700;min-width:74px;text-align:center}
-.chip small{display:block;font-weight:400;font-size:11.5px;margin-top:2px}
-.chip.on{background:#2d6cdf;border-color:#7fb0ff}
-.chip .pos{color:#4ade80}.chip.on .pos{color:#d6ffe4}.chip .neg{color:#f87171}.chip.on .neg{color:#ffd0d0}
-.tiernote{color:#999;font-size:12.5px;margin:2px 0 12px}
-.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:14px}
-select,button.go{background:#23272e;color:#e6e6e6;border:1px solid #3a404a;border-radius:6px;padding:7px 10px;font-size:14px}
-button.go{cursor:pointer;background:#2d6cdf;border-color:#2d6cdf}
+:root{
+ --bg:#0f1216;--panel:#171b21;--panel2:#1e242c;--line:#2a313b;--text:#e8ecf1;--muted:#97a1ad;
+ --accent:#4f8cff;--accent-soft:#16284a;--good:#4ade80;--bad:#f87171;--warn-bg:#2a2312;--warn-line:#5a4a1a;--warn-text:#ecdca8;
+ --blue:#4a90e2;--yellow:#e5c443;--red:#e5534b;--purple:#b06ad8;--orange:#ff9f1a;
+ --radius:12px;
+}
+@media (prefers-color-scheme:light){
+ :root{--bg:#f4f6f9;--panel:#ffffff;--panel2:#eef1f5;--line:#d8dee6;--text:#1a2230;--muted:#5b6675;
+  --accent:#2563eb;--accent-soft:#dbe7ff;--good:#15803d;--bad:#b91c1c;--warn-bg:#fff6dc;--warn-line:#e6cf85;--warn-text:#5a4710;
+  --blue:#2563eb;--yellow:#a67c00;--red:#c0392b;--purple:#8b3fb8;--orange:#c26a00}
+}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);margin:0;padding:20px 16px 60px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:24px;margin:0 0 2px}
+.lead{color:var(--muted);margin:0 0 12px;font-size:14.5px}
+h2{font-size:17px;margin:0 0 4px}
+.desc{color:var(--muted);font-size:13px;margin:0 0 10px}
+section.card,.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:16px 0}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.nav a{color:var(--text);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:13.5px}
+.nav a:hover{border-color:var(--accent)}
+.nav a.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+details.how{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--radius);padding:10px 14px;margin:8px 0 14px;font-size:14px}
+details.how summary{cursor:pointer;font-weight:700}
+details.how ol{margin:8px 0 2px;padding-left:20px}
+details.how li{margin:3px 0}
+.label{font-size:13px;font-weight:700;margin-top:6px}
+.tiers{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.chip{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--text);cursor:pointer;font-size:16px;font-weight:700;min-width:78px;text-align:center}
+.chip:hover{border-color:var(--accent)}
+.chip small{display:block;font-weight:500;font-size:11.5px;margin-top:2px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .pos{color:var(--good)}.chip .neg{color:var(--bad)}
+.chip.on .pos,.chip.on .neg{color:#fff}
+.tiernote{color:var(--muted);font-size:12.5px;margin:2px 0 8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.kpi .t{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:21px;font-weight:700;margin:2px 0}
+.kpi .s{font-size:12.5px;color:var(--muted)}
+.verdict{border-radius:var(--radius);padding:12px 14px;margin:12px 0;font-size:14.5px;border:1px solid var(--line);background:var(--panel)}
+.verdict.ok{border-color:var(--good)}.verdict.no{border-color:var(--bad)}.verdict.mid{border-color:var(--orange)}
+.verdict b.tag{display:inline-block;border-radius:6px;padding:1px 8px;margin-right:6px;font-size:12.5px;color:#000}
+.ok b.tag{background:var(--good)}.no b.tag{background:var(--bad)}.mid b.tag{background:var(--orange)}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px}
+.bar label{display:flex;gap:6px;align-items:center}
+select,button.go{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}
+button.go{cursor:pointer;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
-th,td{padding:8px 9px;border-bottom:1px solid #2a2f37;text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left}th{background:#1b1e24}
-small{color:#8a8f98;display:block;font-size:11.5px}
-.g{color:#4ade80;font-weight:600}.r{color:#f87171}.m{color:#888}.top{background:#18301f}
-#msg{margin:8px 0;color:#bbb}#alert{margin:8px 0;padding:9px 12px;border-radius:8px;background:#102a44;border:1px solid #2d6cdf;color:#cfe3ff;display:none;font-size:14px}
-.note{color:#999;font-size:12.5px;margin-top:14px;line-height:1.55}
-.warn{background:#2a2312;border:1px solid #5a4a1a;border-radius:8px;padding:10px 12px;font-size:13px;color:#e9d9a6;margin-top:16px;line-height:1.5}
-.k-azul{color:#4a90e2}.k-amarela{color:#e5c443}.k-vermelha{color:#e5534b}
-p.rt{margin:6px 0}
-.step{background:#1b1e24;border-radius:6px;padding:6px 10px;margin:6px 0;font-size:13.5px;line-height:1.6}
-.step b.n{display:inline-block;background:#ff9f1a;color:#000;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;margin-right:4px}
-#base{background:#122219;border:1px solid #1f5a36;border-radius:10px;padding:12px 14px;margin:6px 0 14px;font-size:14px;line-height:1.5}
-#base h2{margin:0 0 6px;font-size:16px;color:#7ee2a5}
-#base table{margin-top:8px;font-size:13px}
-</style></head><body>
-<h1>Tecido (Fibra e Tecido)</h1>
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{background:var(--panel2);font-weight:600;position:sticky;top:0}
+tbody tr:hover{background:var(--panel2)}
+abbr{text-decoration:underline dotted;cursor:help}
+small{color:var(--muted);display:block;font-size:11.5px}
+.g{color:var(--good);font-weight:600}.r{color:var(--bad)}.m{color:var(--muted)}.top{background:rgba(74,222,128,.12)}
+.k-azul{color:var(--blue);font-weight:600}.k-amarela{color:var(--yellow);font-weight:600}.k-vermelha{color:var(--red);font-weight:600}
+#msg{margin:8px 0;color:var(--muted);font-size:13px}
+#alert{margin:8px 0;padding:9px 12px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent);display:none;font-size:14px}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--warn-text);margin:14px 0}
+.note{color:var(--muted);font-size:12.5px;line-height:1.6}
+details.gloss{margin:14px 0}
+details.gloss summary{cursor:pointer;font-weight:700}
+details.gloss dl{margin:8px 0 0}
+details.gloss dt{font-weight:700;margin-top:8px}
+details.gloss dd{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+p.rt{margin:8px 0;padding-left:10px;border-left:3px solid var(--line)}
+p.rt.sel{border-left-color:var(--good)}
+.step{background:var(--panel2);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13.5px;line-height:1.7}
+.step.deliver{border-left:4px solid var(--good)}
+.step b.n{display:inline-block;background:var(--orange);color:#000;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;margin-right:4px}
+.legend{font-size:12.5px;margin:8px 0;line-height:1.8;color:var(--muted)}
+.legend b{color:var(--text)}
+#base{background:var(--panel);border:1px solid var(--good);border-radius:var(--radius);padding:14px 16px;margin:14px 0;font-size:14px}
+#base h2{color:var(--good);margin-bottom:6px}
+#base table{margin-top:10px;font-size:13px}
+svg{max-width:100%;height:auto}
+footer{color:var(--muted);font-size:12px;margin-top:30px;text-align:center}
+@media (max-width:640px){body{padding:12px 10px 40px}h1{font-size:20px}.kpi .v{font-size:18px}}
+
+</style></head><body><div class="wrap">
+<h1>Tecido: Fibra e Tecido</h1>
+<p class="lead">Descubra se vale a pena refinar Fibra em Tecido, onde coletar, para onde entregar e qual cidade escolher como base. Os preços vêm dos jogadores e se atualizam sozinhos.</p>
 <div class="nav"><a href="couro.html">Couro</a><a href="barras.html">Barras de metal</a><a href="tabuas.html">Tábuas</a><a href="tecido.html" class=on>Tecido</a><a href="pedra.html">Blocos de pedra</a><a href="crafting.html">Crafting</a></div>
 
-<div style="font-size:14px;font-weight:600">Tier do material</div>
-<div class="tiers" id="tiers"></div>
-<div class="tiernote">Escolha o tier: lucro, zonas de coleta, rotas e melhor base abaixo se recalculam para ele. O número em cada botão é o melhor lucro por refino agora.</div>
+<details class="how" open><summary>Como usar esta página em 3 passos</summary><ol>
+<li><b>Escolha o tier</b> do material nos botões abaixo. Cada botão mostra o lucro por refino de agora (verde = ganha, vermelho = perde).</li>
+<li><b>Leia o veredito e a melhor base.</b> Dizem se compensa, quanto sobra por refino e em qual cidade se estabelecer.</li>
+<li><b>Siga o mapa.</b> Setas mostram para onde ir coletar e para onde entregar depois de refinar. A lista passo a passo fica logo abaixo do mapa.</li></ol></details>
 
+<div class="label">1. Tier do material</div>
+<div class="tiers" id="tiers"></div>
+<div class="tiernote">T3 a T8 = nível do recurso. Trocar o tier recalcula tudo: lucro, zonas, rotas, mapa e melhor base.</div>
+
+<div id="verdict"></div>
+<div class="cards" id="cards"></div>
 <div id="base"></div>
+
+<section class="card"><h2>2. Ajustes</h2><p class="desc">Os padrões já funcionam. Mude só se quiser comparar cenários (outra cidade, sem premium etc.).</p>
 <div class="bar">
  <label>Servidor <select id="srv"><option value="west">América (West)</option><option value="europe">Europa</option><option value="east">Ásia (East)</option></select></label>
- <label>Cidade de refino <select id="rc"></select></label>
- <label>Entregar em <select id="dl"></select></label>
- <label>Rota de coleta no mapa <select id="cr"><option value="seg">Só zonas seguras</option><option value="verm">Com zonas vermelhas</option><option value="amar">Zonas amarelas prováveis</option></select></label>
- <label><input type="checkbox" id="prem" checked> Premium</label>
- <label><input type="checkbox" id="noc" checked> Ignorar Caerleon</label>
+ <label><abbr title="Onde você transforma o bruto em refinado. Automática escolhe a de maior lucro.">Cidade de refino</abbr> <select id="rc"></select></label>
+ <label><abbr title="Cidade onde você vende o refinado. Automático escolhe a de maior lucro.">Entregar em</abbr> <select id="dl"></select></label>
+ <label><abbr title="Qual rota de coleta aparece desenhada no mapa.">Rota de coleta</abbr> <select id="cr"><option value="seg">Só zonas seguras</option><option value="verm">Com zonas vermelhas</option><option value="amar">Zonas amarelas prováveis</option></select></label>
+ <label><input type="checkbox" id="prem" checked> <abbr title="Premium reduz o imposto de venda de 8% para 4%.">Premium</abbr></label>
+ <label><input type="checkbox" id="noc" checked> <abbr title="Caerleon fica cercada de zonas perigosas.">Ignorar Caerleon</abbr></label>
  <label><input type="checkbox" id="auto" checked> Atualizar a cada 5 min</label>
- <button class="go" id="go">Buscar preços</button>
+ <button class="go" id="go">Buscar preços agora</button>
 </div>
-<div id="msg"></div><div id="alert"></div>
+<div id="msg"></div><div id="alert"></div></section>
 
-<h2>Mapa: o que fazer, na ordem</h2>
+<section class="card"><h2>3. Mapa: o que fazer, na ordem</h2>
+<p class="desc">O mapa mostra o continente real. Siga as setas: primeiro coletar nas paradas numeradas, depois refinar na cidade base e entregar na cidade de venda.</p>
 <div id="map"></div>
-<div class="m" style="font-size:12.5px;margin:6px 0;line-height:1.7">
- As <b>setas</b> mostram o sentido a seguir.
- <span style="color:#2dd4ff">▶ Azul-claro</span> ou <span style="color:#ff5c5c">▶ vermelho</span> ou <span style="color:#ffd23f">▶ amarelo</span> (conforme a rota escolhida) = <b>ir coletar</b>, passando pelas paradas numeradas e voltando à cidade.
- <span style="color:#4ade80">▶ Verde</span> = <b>entregar</b> o refinado, da cidade de refino até a cidade de venda.
- Pontos: <span class="k-azul">azul (segura)</span> · <span class="k-amarela">amarela</span> · <span class="k-vermelha">vermelha (perigosa)</span> · <span style="color:#b06ad8">Caerleon</span>. Pontinhos laranja: outras boas zonas de coleta.
-</div>
-<div id="steps"></div>
+<div class="legend"><b>Setas:</b> <span style="color:#2dd4ff">▶ azul-claro</span>, <span style="color:#ff5c5c">▶ vermelho</span> ou <span style="color:#ffd23f">▶ amarelo</span> (conforme a rota escolhida) = <b>ir coletar</b> e voltar. <span style="color:#4ade80">▶ Verde</span> = <b>entregar</b> o refinado.
+ <b>Pontos:</b> <span class="k-azul">azul = zona segura</span> · <span class="k-amarela">amarela = PvP</span> · <span class="k-vermelha">vermelha = perigosa</span> · <span style="color:var(--purple)">roxo = Caerleon</span>. Pontinhos laranja = outras boas zonas de coleta.</div>
+<div id="steps"></div></section>
 
-<h2>Refinar em <span id="rcn"></span> (T<span class="tn"></span>)</h2>
-<table><thead><tr><th>Tier</th><th>Fibra (bruto)</th><th>Tecido do tier anterior</th><th>Custo por refino</th><th>Melhor lucro</th><th>Vale por unidade bruta</th><th>Vender bruto aqui</th></tr></thead><tbody id="t1"></tbody></table>
+<section class="card"><h2>4. Refinar em <span id="rcn"></span> (T<span class="tn"></span>)</h2>
+<p class="desc">Quanto custa fazer um refino e quanto sobra. O custo já desconta o <abbr title="Parte dos materiais que o jogo devolve ao refinar. 36,7% na cidade com bônus, 15,2% nas outras (sem foco).">retorno de materiais</abbr>.</p>
+<div class="scroll"><table><thead><tr><th>Tier</th><th>Fibra (bruto)</th><th>Tecido do tier anterior</th><th>Custo por refino</th><th>Melhor lucro</th><th><abbr title="Quanto cada unidade bruta rende se você refinar, já descontando o refinado anterior.">Vale por unidade bruta</abbr></th><th>Vender bruto aqui</th></tr></thead><tbody id="t1"></tbody></table></div></section>
 
-<h2>Lucro por refino, por cidade de venda (T<span class="tn"></span>)</h2>
-<table><thead id="h2"></thead><tbody id="t2"></tbody></table>
+<section class="card"><h2>5. Lucro por refino em cada cidade de venda (T<span class="tn"></span>)</h2>
+<p class="desc">Em cada cidade: lucro por refino, preço de venda e quantas unidades vendem por dia. A melhor está em verde.</p>
+<div class="scroll"><table><thead id="h2"></thead><tbody id="t2"></tbody></table></div></section>
 
-<h2>Rotas seguras de entrega, por cidade de venda</h2>
-<div id="rt"></div>
+<section class="card"><h2>6. Rotas seguras de entrega</h2>
+<p class="desc">Caminho zona a zona, só por zonas azuis e amarelas, da cidade de refino até cada cidade de venda. A mostrada no mapa está marcada.</p>
+<div id="rt"></div></section>
 
-<h2>Onde coletar T<span class="tn"></span> (ranking pelo valor atual)</h2>
-<table><thead><tr><th>#</th><th>Zona</th><th>Tipo</th><th>Saltos</th><th>Qtd. de T<span class="tn"></span></th><th>Valor estimado (prata)</th><th>Parada na rota</th></tr></thead><tbody id="tg"></tbody></table>
+<section class="card"><h2>7. Onde coletar T<span class="tn"></span></h2>
+<p class="desc">Ranking pelo valor atual (quantidade na zona x valor da unidade) descontando a distância. "Parada" é a ordem na rota de coleta desenhada no mapa.</p>
+<div class="scroll"><table><thead><tr><th>#</th><th>Zona</th><th><abbr title="Azul = segura. Amarela = PvP permitido. Vermelha = perigosa.">Tipo</abbr></th><th><abbr title="Número de zonas atravessadas desde a cidade de refino.">Saltos</abbr></th><th>Qtd. de T<span class="tn"></span></th><th>Valor estimado (prata)</th><th>Parada na rota</th></tr></thead><tbody id="tg"></tbody></table></div>
+<h2 style="margin-top:18px">Zonas amarelas prováveis para T<span class="tn"></span></h2>
+<p class="desc">Os dados do jogo não listam recurso nas zonas amarelas. Aqui a chance é estimada pelo bioma e pelo tier da zona, sem quantidade.</p>
+<div class="scroll"><table><thead><tr><th>#</th><th>Zona</th><th>Saltos</th><th>Chance de ter Fibra</th><th>Tier da zona</th></tr></thead><tbody id="ty"></tbody></table></div></section>
 
-<h2>Zonas amarelas prováveis para T<span class="tn"></span> (sem contagem nos dados)</h2>
-<table><thead><tr><th>#</th><th>Zona</th><th>Saltos</th><th>Chance de ter Fibra</th><th>Tier da zona</th></tr></thead><tbody id="ty"></tbody></table>
+<details class="gloss card"><summary>Glossário: o que cada termo quer dizer</summary><dl>
+<dt>Refinar</dt><dd>Transformar o recurso bruto (Fibra) em refinado (Tecido). Cada refino gasta brutos e um refinado do tier anterior.</dd>
+<dt>Retorno de materiais</dt><dd>O jogo devolve parte dos materiais gastos. Na cidade com bônus (Lymhurst) volta 36,7%, nas outras 15,2%. É por isso que a cidade com bônus costuma ser a melhor base.</dd>
+<dt>Lucro por refino</dt><dd>Receita líquida da venda menos o custo dos materiais. Não conta o seu tempo nem a taxa da estação.</dd>
+<dt>Margem</dt><dd>Lucro dividido pelo custo. Margem alta com pouco volume pode ser armadilha: o preço pode não se sustentar.</dd>
+<dt>Volume por dia</dt><dd>Quantas unidades vendem por dia naquela cidade. Quanto maior, mais fácil de vender tudo sem derrubar o preço.</dd>
+<dt>Premium</dt><dd>Conta premium reduz o imposto de venda de 8% para 4%. A taxa de ordem de 2,5% vale para todos.</dd>
+<dt>~ (til)</dt><dd>O valor é uma estimativa pela média do histórico dos últimos dias, porque não há ordem de venda atual.</dd>
+<dt>Zonas azul, amarela e vermelha</dt><dd>Azul: sem PvP. Amarela: PvP permitido. Vermelha: PvP e você perde o equipamento se morrer.</dd>
+<dt>Saltos</dt><dd>Número de zonas que você atravessa no caminho.</dd>
+<dt>Parada</dt><dd>Zona onde você coleta, numerada na ordem em que deve passar.</dd>
+<dt>Tier (T3 a T8)</dt><dd>Nível do material. Tiers altos valem mais, mas aparecem em zonas mais perigosas e têm menos volume.</dd>
+</dl></details>
 
-<div class="warn">Contagem de recurso por zona vem dos dados oficiais do jogo (nós de recurso; animais para pele, considerando 1 unidade por animal, o que é uma estimativa). Nesses dados T4 e T5 aparecem só em poucas zonas azuis (T4) e em zonas vermelhas. Zonas amarelas são de tier 5 ou 6, mas o arquivo não lista recurso nelas (nem em quase todas as vermelhas): por isso elas aparecem à parte, como estimativa pelo bioma e pelo tier da zona, sem quantidade. Pelo conhecimento do jogo, o tier da zona define até que tier de recurso aparece, mas isso não está confirmado nos dados. Zona vermelha: se morrer, você perde o equipamento. Zonas amarelas permitem PvP; confira no jogo o que se perde ao morrer nelas. As rotas não contam portais nem estradas de Avalon. Confira no mapa do jogo.</div>
-<div class="note">
-Tudo é recalculado quando os preços mudam (botão ou atualização automática) e quando você muda o tier, a cidade, o destino ou a rota: lucro, melhor cidade de venda, rotas, ranking das zonas de coleta e mapa. "Valor estimado" de uma zona = quantidade do tier escolhido x valor da unidade (o maior entre vender o bruto e refinar, já descontando o refinado anterior). O ranking desconta a distância.<br>
-Lucro = receita líquida (preço de venda menos 4% ou 8% de imposto e 2,5% de ordem) menos o custo de refinar. Retorno de materiais: 36,7% na cidade com bônus (Lymhurst) e 15,2% nas outras, sem foco. Receitas: 2, 2, 3, 4, 5 e 5 brutos para T3 a T8, mais 1 refinado do tier anterior. Não conta a taxa da estação.
-"~" marca estimativa pela média do histórico dos últimos dias. Abaixo de cada preço: volume médio vendido por dia. Preços de ordens atuais têm prioridade sobre o histórico.
-"Cidade de refino: Automática" escolhe a cidade de maior lucro no tier escolhido; "Entregar em: Automático" escolhe a de maior lucro.
+<div class="warn"><b>Antes de confiar nos números:</b> a contagem de recurso por zona vem dos dados oficiais do jogo (animais para pele, 1 unidade por animal, uma estimativa). Nesses dados T4 e T5 aparecem só em poucas zonas azuis (T4) e em zonas vermelhas; zonas amarelas são T5 ou T6 mas o arquivo não lista recurso nelas, então aparecem à parte como estimativa. Zona vermelha: se morrer, perde o equipamento. Confira no jogo o que se perde em zona amarela. As rotas não contam portais nem estradas de Avalon.</div>
+<div class="note">Tudo é recalculado quando os preços mudam e quando você mexe nos ajustes. Lucro = receita líquida (preço menos 4% ou 8% de imposto e 2,5% de ordem) menos custo de refinar. Receitas de refino: 2, 2, 3, 4, 5 e 5 brutos para T3 a T8, mais 1 refinado do tier anterior. "~" = média do histórico. Preços de ordens atuais têm prioridade sobre o histórico.</div>
+<footer>Projeto de fã, sem vínculo com a Sandbox Interactive. Dados: Albion Online Data Project e ao-bin-dumps.</footer>
 </div>
 <script>
 const KEY="FIBER",REF="CLOTH",BONUS="Lymhurst";
@@ -208,7 +285,7 @@ function calc(){
   .sort((x,y)=>(y.profit??-1e9)-(x.profit??-1e9));
  const dlSel=$("dl").value,chosen=(dlSel==="auto"?dests[0]:dests.find(x=>x.c===dlSel))||dests[0];
  const bestHop=dests.filter(x=>x.profit!=null&&x.profit>0).sort((x,y)=>y.profit/y.hops-x.profit/x.hops)[0];
- $("rt").innerHTML=dests.map((x,i)=>`<p class="rt"${chosen&&chosen.c===x.c?' style="border-left:3px solid #4ade80;padding-left:8px"':""}><b>${rc} → ${x.c}</b> (${x.hops} zonas${x.p.some(id=>G.z[id].k==="amarela")?", com zona(s) amarela(s)":", todas azuis/seguras"})`+
+ $("rt").innerHTML=dests.map((x,i)=>`<p class="rt${chosen&&chosen.c===x.c?" sel":""}"><b>${rc} → ${x.c}</b> (${x.hops} zonas${x.p.some(id=>G.z[id].k==="amarela")?", com zona(s) amarela(s)":", todas azuis/seguras"})`+
   (x.profit!=null?` · lucro ${fmt(x.profit)}${i===0&&x.profit>0?" ★ melhor lucro":""}${bestHop&&bestHop.c===x.c?" ✔ melhor lucro por zona":""}`:" · sem preço")+(chosen&&chosen.c===x.c?" · <b>mostrada no mapa</b>":"")+`<br><span class="m">${nmList(x.p)}</span></p>`).join("")||'<p class="m">Sem rota segura calculada.</p>';
  /* ranking de zonas e rotas de coleta */
  const{top}=zonesFor(home,pl_);
@@ -229,7 +306,7 @@ function calc(){
  $("tg").innerHTML=top.map((z,i)=>{const st=stopIds.indexOf(z.id);return`<tr><td>${i+1}</td><td>${esc(z.n)}</td><td class="k-${z.k}">${z.k}</td><td>${z.hops}</td><td>${z.q}</td><td>${fmt(z.val)}</td><td>${st>=0?"<b>"+(st+1)+"</b>":"—"}</td></tr>`;}).join("")||`<tr><td colspan=7 class="m">Sem zona com T${TIER} nos dados (ou sem preço) para este recurso.</td></tr>`;
  const steps=(r,label)=>{const o=r.c.order;if(!o.length)return`<div class="step"><b>${label}:</b> <span class="m">sem zona para este tier.</span></div>`;
   return`<div class="step"><b>${label}</b> (${r.c.path.length-1} saltos): `+o.map((id,i)=>`<b class="n">${i+1}</b>${esc(nm(id))}`).join(" → ")+` → volta a <b>${rc}</b><br><span class="m">${nmList(r.c.path)}</span></div>`;};
- $("steps").innerHTML=`<div class="step" style="border-left:3px solid #4ade80"><b>Entrega:</b> depois de refinar em <b>${rc}</b>, siga a seta verde até <b>${chosen?chosen.c:"—"}</b>${chosen?` (${chosen.hops} zonas): <span class="m">${nmList(chosen.p)}</span>`:""}</div>`+
+ $("steps").innerHTML=`<div class="step deliver"><b>Entrega:</b> depois de refinar em <b>${rc}</b>, siga a seta verde até <b>${chosen?chosen.c:"—"}</b>${chosen?` (${chosen.hops} zonas): <span class="m">${nmList(chosen.p)}</span>`:""}</div>`+
   steps(R.seg,"Coleta só por zonas seguras")+steps(R.verm,"Coleta incluindo zonas vermelhas")+steps(R.amar,"Coleta nas zonas amarelas prováveis");
  const others=top.filter(z=>!stopIds.includes(z.id));
  $("map").innerHTML=drawMap(rc,chosen?chosen.p:null,chosen?chosen.c:null,pick.c.path,pick.col,stopObj,others);
@@ -243,6 +320,23 @@ function calc(){
   (bb.bs?`Zona segura de coleta de T${TIER} mais vantajosa a partir dela: <b>${esc(bb.bs.n)}</b> (${bb.bs.hops} saltos).`:`Sem zona segura de coleta de T${TIER} com dados.`)+`</div>`+
   `<table><thead><tr><th>Cidade</th><th>Retorno de materiais</th><th>Lucro por refino de T${TIER}</th><th>Melhor zona segura de coleta</th></tr></thead><tbody>`+
   bases.map((x,i)=>`<tr class="${x.c===bb.c?"top":""}"><td>${i===0&&anyProfit?"★ ":""}${x.c}${x.bonus?" (bônus)":""}</td><td>${x.bonus?"36,7%":"15,2%"}</td><td class="${x.p.profit>0?"g":"m"}">${x.p.profit>-Infinity?fmt(x.p.profit):"sem dados"}</td><td>${x.bs?esc(x.bs.n)+" ("+x.bs.hops+" saltos)":"—"}</td></tr>`).join("")+`</tbody></table>`;
+
+ /* veredito e cartões-resumo */
+ {const best=sel&&!sel.miss?sel.best:null,vol=best&&best.x.vol?best.x.vol:null,profit=best?best.profit:null,margin=best?profit/sel.cost*100:null;
+  let cls="mid",tag="Sem dados",txt=`Ainda faltam preços de T${TIER} (bruto ou refinado anterior) em ${rc}. Abra o mercado no jogo com o cliente rodando, ou escolha outro tier.`;
+  if(best){const liq=vol==null?"volume desconhecido":vol>=5000?"mercado grande":vol>=500?"mercado médio":"mercado pequeno";
+   const detail=`Você gasta cerca de <b>${fmt(sel.cost)}</b> por refino (já com ${(pl_.ret*100).toFixed(1).replace(".",",")}% de retorno de materiais em ${rc}), vende por <b>${fmt(best.x.p)}</b> em <b>${best.c}</b> (<b>${fmt(best.net)}</b> depois das taxas) e sobram <b>${fmt(profit)}</b> (${margin.toFixed(0)}% do custo). ${vol!=null?`Vendem uns ${fmt(vol)} por dia lá (${liq}).`:"Não há volume de vendas registrado."}`;
+   if(profit<=0){cls="no";tag="Não compensa";txt=`Refinar T${TIER} dá prejuízo agora. ${detail}`;}
+   else if(margin>=10&&vol!=null&&vol>=2000){cls="ok";tag="Vale a pena";txt=detail;}
+   else{cls="mid";tag="Lucro pequeno ou mercado fino";txt=`${detail} Dá lucro, mas a margem é baixa ou o mercado é pequeno: confira antes de comprar muito material.`;}}
+  $("verdict").innerHTML=`<div class="verdict ${cls}"><b class="tag">${tag}</b>T${TIER} de ${esc("Fibra".toLowerCase())} em ${rc}. ${txt}</div>`;
+  const kp=(t,v,s)=>`<div class="kpi"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  $("cards").innerHTML=
+   kp("Lucro por refino",profit==null?"—":`<span class="${profit>0?"g":"r"}">${fmt(profit)}</span>`,best?`vendendo em ${best.c}, margem ${margin.toFixed(0)}%`:"sem preço de venda")+
+   kp("Custo por refino",sel&&!sel.miss?fmt(sel.cost):"—","materiais, já com o retorno")+
+   kp("Entregar em",chosen?chosen.c:"—",chosen?`${chosen.hops} zonas de ${rc}, por zonas seguras`:"sem rota segura")+
+   kp("Melhor zona de coleta",top[0]?esc(top[0].n):"sem dados",top[0]?`${top[0].k}, a ${top[0].hops} saltos`:"nenhuma zona com T"+TIER)+
+   kp("Vendas por dia",vol!=null?fmt(vol):"—",vol!=null?"na cidade de venda":"sem registro");}
  /* aviso quando o melhor mudou depois de atualizar preços */
  const sig=`${TIER}|${rc}|${dests[0]?.c}|${top[0]?.n}`;
  if(lastSig&&sig!==lastSig&&timerFired){const al=$("alert");al.style.display="block";al.textContent=`Os preços mudaram o resultado: melhor destino agora ${dests[0]?.c??"—"}, melhor zona de coleta ${top[0]?.n??"—"}.`;}

@@ -6,6 +6,8 @@ Não é afiliado à Sandbox Interactive nem ao Albion Online. Projeto de fã, fe
 
 ## O que ele faz
 
+Cada página abre com um **guia de 3 passos**, um **veredito** em linguagem simples ("Vale a pena", "Lucro pequeno ou mercado fino" ou "Não compensa", com o motivo), **cartões-resumo**, textos explicando cada seção, dicas ao passar o mouse nos termos e um **glossário**. O visual segue o tema claro ou escuro do seu sistema e funciona no celular.
+
 Além das cinco páginas de refino, há uma página de **crafting** (`docs/crafting.html`): mostra, por tier (T4 a T8) e categoria, quais itens dão mais lucro fabricar com os refinados (barras, couro, tecido, tábuas e blocos), com custo dos materiais, melhor cidade de venda, lucro, margem e volume por dia. Inclui armas, armaduras, bolsas e ferramentas de coleta feitas só com esses refinados.
 
 No topo de cada página ficam os **botões de tier (T3 a T8)**, cada um com o melhor lucro por refino do momento, e logo abaixo a **melhor base** para se estabelecer com aquele recurso, pelos bônus de refino de cada cidade e pelos preços atuais. Tudo é **recalculado no navegador** quando os preços mudam (botão ou atualização automática a cada 5 minutos): lucro, melhor cidade de venda, rotas, ranking das zonas de coleta e mapa. Se o resultado mudar numa atualização automática, aparece um aviso.
@@ -81,7 +83,9 @@ Estrutura:
 
 ```
 build.py              exporta o grafo de zonas e gera docs/
-templates/page.html   molde das páginas (HTML, CSS e JS: toda a lógica de preços, rotas e mapa)
+templates/page.html   molde das páginas de refino (HTML e JS: toda a lógica de preços, rotas e mapa)
+templates/crafting.html molde da página de crafting
+templates/style.css   visual compartilhado (tema claro e escuro)
 docs/                 páginas geradas, prontas para abrir
 data/                 world.json baixado (não vai para o git)
 ```
