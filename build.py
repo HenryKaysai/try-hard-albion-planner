@@ -72,8 +72,44 @@ def counts(c, res):
     return [cnt[t] for t in TIERS]
 
 
+def zone_tier(c):
+    m = re.search(r"_T(\d)_", c["@file"])
+    return int(m.group(1)) if m else None
+
+
+def biome(c):
+    m = re.search(r"_(?:WRL|CTY|PSG)_([A-Z]{2})_", c["@file"])
+    return m.group(1) if m else "?"
+
+
+def biome_levels(clusters):
+    """Que recursos cada bioma costuma ter, contando as zonas (não amarelas) cujo arquivo lista o recurso.
+    Nível 2 = provável (>=10 zonas; pele >=20), 1 = possível (>=3 zonas)."""
+    n = {}
+    for c in clusters:
+        if kind(c) not in ("azul", "vermelha") or "-" in c["@id"]:
+            continue
+        b = biome(c)
+        seen = set()
+        for x in lst((c.get("distribution") or {}).get("resource")):
+            if x["@name"] in ("ORE", "ROCK", "FIBER") or (x["@name"] == "WOOD" and int(x["@tier"]) >= 2):
+                seen.add(x["@name"])
+        if any("_MOB_HIDE_" in m["@name"] for m in lst((c.get("mobcounts") or {}).get("mob"))):
+            seen.add("HIDE")
+        for r in seen:
+            n.setdefault(b, {}).setdefault(r, 0)
+            n[b][r] += 1
+    lv = {}
+    for b, d in n.items():
+        for r, k in d.items():
+            thr = 20 if r == "HIDE" else 10
+            lv.setdefault(b, {})[r] = 2 if k >= thr else (1 if k >= 3 else 0)
+    return lv
+
+
 def main():
     clusters = load_world()
+    levels = biome_levels(clusters)
     byid = {c["@id"]: c for c in clusters}
     # só o continente real: tipo conhecido, não é sub-instância ("-") e tem posição no mapa
     Z = {i: c for i, c in byid.items() if kind(c) and "-" not in i and "@worldmapposition" in c}
@@ -96,6 +132,10 @@ def main():
             x, y = c["@worldmapposition"].split()
             zones[i] = {"n": c["@displayname"], "k": kind(c), "x": round(float(x), 1), "y": round(float(y), 1),
                         "c": counts(c, res), "e": sorted(edges[i])}
+            # zonas amarelas (tier 5 ou 6) quase não têm recurso listado no arquivo: estima pelo bioma
+            if kind(c) == "amarela" and (zone_tier(c) or 0) >= 5:
+                zones[i]["p"] = levels.get(biome(c), {}).get(res, 0)
+                zones[i]["zt"] = zone_tier(c)
         graph = json.dumps({"z": zones, "cities": CITIES}, ensure_ascii=False, separators=(",", ":"))
         nav = "".join(f'<a href="{r[0]}.html"{" class=on" if r[0] == fname else ""}>{r[3]}</a>' for r in RESOURCES)
         page = (template.replace("__NAME__", name).replace("__KEY__", res).replace("__REF__", ref)

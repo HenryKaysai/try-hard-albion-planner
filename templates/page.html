@@ -47,12 +47,15 @@ p.rt{margin:6px 0}
 
 <h2>Onde coletar (ranking pelo valor atual dos preços)</h2>
 <div id="map"></div>
-<div class="m" style="font-size:12px;margin:6px 0">Pontos: <span class="k-azul">azul (segura)</span> · <span class="k-amarela">amarela</span> · <span class="k-vermelha">vermelha (perigosa)</span> · <span style="color:#b06ad8">Caerleon</span>. Linha verde: rota segura da cidade de refino. <b style="color:#ff9f1a">Círculo laranja numerado</b>: melhores zonas de coleta agora. <span style="color:#2dd4ff">Tracejado azul-claro</span>: rota de coleta só por zonas seguras. <span style="color:#ff5c5c">Tracejado vermelho</span>: rota que inclui zonas vermelhas.</div>
+<div class="m" style="font-size:12px;margin:6px 0">Pontos: <span class="k-azul">azul (segura)</span> · <span class="k-amarela">amarela</span> · <span class="k-vermelha">vermelha (perigosa)</span> · <span style="color:#b06ad8">Caerleon</span>. Linha verde: rota segura da cidade de refino. <b style="color:#ff9f1a">Círculo laranja numerado</b>: melhores zonas de coleta agora. <span style="color:#2dd4ff">Tracejado azul-claro</span>: rota de coleta só por zonas seguras. <span style="color:#ff5c5c">Tracejado vermelho</span>: rota que inclui zonas vermelhas. <span style="color:#ffd23f">Círculo amarelo tracejado com ?</span>: zona amarela que provavelmente tem o recurso, sem contagem nos dados.</div>
 <table><thead><tr><th>#</th><th>Zona</th><th>Tipo</th><th>Saltos</th><th>T3</th><th>T4</th><th>T5</th><th>Valor estimado (prata)</th></tr></thead><tbody id="tg"></tbody></table>
+<h2>Zonas amarelas prováveis (sem contagem nos dados)</h2>
+<table><thead><tr><th>#</th><th>Zona</th><th>Saltos</th><th>Chance de ter __RAWNAME__</th><th>Tier da zona</th></tr></thead><tbody id="ty"></tbody></table>
+<div id="cy"></div>
 <h2>Rotas de coleta saindo de <span id="hc"></span></h2>
 <div id="circ"></div>
 
-<div class="warn">Contagem de recurso por zona vem dos dados oficiais do jogo (nós de recurso; animais para pele, considerando 1 unidade por animal, o que é uma estimativa). Nesses dados T4 e T5 aparecem só em poucas zonas azuis (T4) e em zonas vermelhas, e não foi possível confirmar onde há T4/T5 nas zonas amarelas, então a lista pode estar incompleta. Zona vermelha: se morrer, você perde o equipamento. Zonas amarelas permitem PvP; confira no jogo o que se perde ao morrer nelas. As rotas não contam portais nem estradas de Avalon. Confira no mapa do jogo.</div>
+<div class="warn">Contagem de recurso por zona vem dos dados oficiais do jogo (nós de recurso; animais para pele, considerando 1 unidade por animal, o que é uma estimativa). Nesses dados T4 e T5 aparecem só em poucas zonas azuis (T4) e em zonas vermelhas. Zonas amarelas são de tier 5 ou 6, mas o arquivo não lista recurso nelas (nem em quase todas as vermelhas): por isso elas aparecem à parte, como estimativa pelo bioma e pelo tier da zona, sem quantidade. Pelo conhecimento do jogo, o tier da zona define até que tier de recurso aparece, mas isso não está confirmado nos dados. Zona vermelha: se morrer, você perde o equipamento. Zonas amarelas permitem PvP; confira no jogo o que se perde ao morrer nelas. As rotas não contam portais nem estradas de Avalon. Confira no mapa do jogo.</div>
 <div class="note">
 Tudo nesta página é recalculado quando os preços mudam (botão ou atualização automática): lucro, melhor cidade de venda, rotas e ranking das zonas de coleta. "Valor estimado" de uma zona = soma, para cada tier, de (quantidade de recurso x valor da unidade), onde o valor da unidade é o maior entre vender o bruto e refinar (já descontando o refinado anterior). A ordem do ranking desconta a distância.<br>
 Lucro = receita líquida (preço de venda menos 4% ou 8% de imposto e 2,5% de ordem) menos o custo de refinar. Retorno de materiais: 36,7% na cidade com bônus (__BONUS__) e 15,2% nas outras, sem foco. Receitas: 2, 3, 4, 5 e 5 brutos para T4 a T8, mais 1 refinado do tier anterior. Não conta a taxa da estação.
@@ -126,15 +129,16 @@ const MP=i=>[(G.z[i].x-X0)/(X1-X0)*(W-40)+20,(G.z[i].y-Y0)/(Y1-Y0)*(Hh-40)+20];
 const COL={azul:"#4a90e2",amarela:"#e5c443",vermelha:"#e5534b",caerleon:"#b06ad8"};
 let EDGES="";{const seen=new Set();for(const i of ZK)for(const j of G.z[i].e){const k=i<j?i+"|"+j:j+"|"+i;if(seen.has(k))continue;seen.add(k);const a=MP(i),b=MP(j);EDGES+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#2a2f37"/>`;}}
 const pl=(ids,col,dash)=>ids.length<2?"":`<polyline points="${ids.map(i=>MP(i).map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="${dash?3:2.5}" ${dash?'stroke-dasharray="7 5"':""} stroke-opacity=".85"/>`;
-function drawMap(home,saferoutes,top,cs,cr){
+function drawMap(home,saferoutes,top,cs,cr,yz,cy){
  let s=`<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:900px;background:#0f1114;border:1px solid #2a2f37;border-radius:8px" role="img" aria-label="Mapa do continente real">${EDGES}`;
  for(const r of saferoutes)s+=pl(r,"#4ade80",false);
  for(const i of ZK){const[x,y]=MP(i);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${COL[G.z[i].k]}" fill-opacity=".8"/>`;}
- s+=pl(cr,"#ff5c5c",true)+pl(cs,"#2dd4ff",true);
+ s+=pl(cr,"#ff5c5c",true)+pl(cs,"#2dd4ff",true)+pl(cy,"#ffd23f",true);
  for(const c of CITIES){const i=G.cities[c],[x,y]=MP(i),big=c===home;
   s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${big?10:7}" fill="${big?"#4ade80":"#fff"}" stroke="#000"/><text x="${(x+11).toFixed(1)}" y="${(y-9).toFixed(1)}" fill="#fff" font-size="14" font-weight="700" stroke="#000" stroke-width="3" paint-order="stroke">${c}${big?" (aqui)":""}</text>`;}
  top.forEach((z,n)=>{const[x,y]=MP(z.id);
   s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="#ff9f1a" stroke-width="3"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffb84d" font-size="11" font-weight="700" text-anchor="middle" stroke="#000" stroke-width="3" paint-order="stroke">${n+1}</text><text x="${(x+16).toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffb84d" font-size="12" stroke="#000" stroke-width="3" paint-order="stroke">${esc(z.n)}</text>`;});
+ yz.forEach(z=>{const[x,y]=MP(z.id);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" fill="none" stroke="#ffd23f" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffd23f" font-size="11" font-weight="700" text-anchor="middle" stroke="#000" stroke-width="3" paint-order="stroke">?</text><text x="${(x+15).toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffd23f" font-size="11" stroke="#000" stroke-width="3" paint-order="stroke">${esc(z.n)}</text>`;});
  return s+"</svg>";}
 /* ---- zonas de coleta ranqueadas pelo valor atual ---- */
 function zonesFor(home,pl_){
@@ -195,7 +199,15 @@ function calc(){
   (bb.bs?`Zona segura de coleta mais vantajosa a partir dela: <b>${esc(bb.bs.n)}</b> (${bb.bs.hops} saltos).`:"Sem zona segura de coleta com dados.")+`</div>`+
   `<table><thead><tr><th>Cidade</th><th>Retorno de materiais</th><th>Lucro somado de refinar</th><th>Melhor zona segura de coleta</th></tr></thead><tbody>`+
   bases.map((x,i)=>`<tr class="${x.c===bb.c?"top":""}"><td>${i===0&&anyProfit?"★ ":""}${x.c}${x.bonus?" (bônus)":""}</td><td>${x.bonus?"36,7%":"15,2%"}</td><td class="${x.p.total>0?"g":"m"}">${x.p.total>0?fmt(x.p.total):"sem lucro / sem dados"}</td><td>${x.bs?esc(x.bs.n)+" ("+x.bs.hops+" saltos)":"—"}</td></tr>`).join("")+`</tbody></table>`;
- $("map").innerHTML=drawMap(rc,dests.map(x=>x.p),top,cs,cr);
+
+ /* zonas amarelas: sem contagem no arquivo, estimadas pelo bioma e pelo tier da zona */
+ const{d:dY,prev:pY}=dijk(home,SAFE),yzs=ZK.filter(i=>G.z[i].k==="amarela"&&G.z[i].p>0&&i in dY)
+  .map(i=>({id:i,n:G.z[i].n,p:G.z[i].p,zt:G.z[i].zt,dist:dY[i],hops:pathTo(pY,home,i).length-1}))
+  .sort((x,y)=>(y.p-x.p)||(x.dist-y.dist)).slice(0,8);
+ $("ty").innerHTML=yzs.map((z,i)=>`<tr><td>${i+1}</td><td>${esc(z.n)}</td><td>${z.hops}</td><td>${z.p===2?"provável":"possível"}</td><td>T${z.zt}</td></tr>`).join("")||`<tr><td colspan=5 class="m">Nenhuma zona amarela alcançável por zonas seguras com chance de ter este recurso.</td></tr>`;
+ const yT=yzs.filter(z=>z.p===2).slice(0,3).map(z=>z.id),cy=yT.length?circuit(home,yT,SAFE):[home];
+ $("cy").innerHTML=yT.length?`<p><b>Rota passando pelas 3 zonas amarelas mais prováveis</b> (${cy.length-1} saltos, só zonas azuis e amarelas):<br><span class="m">${nmList(cy)}</span></p>`:"";
+ $("map").innerHTML=drawMap(rc,dests.map(x=>x.p),top,cs,cr,yzs,cy);
  /* aviso quando o melhor mudou depois de atualizar preços */
  const sig=`${rc}|${dests[0]?.c}|${top[0]?.n}`;
  if(lastSig&&sig!==lastSig&&timerFired){const al=$("alert");al.style.display="block";al.textContent=`Os preços mudaram o resultado: melhor destino agora ${dests[0]?.c??"—"}, melhor zona de coleta ${top[0]?.n??"—"}.`;}

@@ -15,6 +15,7 @@ Há uma página por recurso (`docs/couro.html`, `barras.html`, `tabuas.html`, `t
 - **Lucro por cidade de venda:** uma coluna por cidade, com lucro, preço e volume vendido por dia. A melhor fica destacada.
 - **Rotas seguras:** caminho, zona por zona, da cidade de refino até cada cidade de venda, usando só zonas azuis (seguras) e amarelas, sem vermelhas ou pretas.
 - **Mapa e zonas de coleta:** mapa do continente real com as rotas e as 10 melhores zonas de coleta, circuladas e numeradas. O ranking usa o **valor atual dos preços** (quantidade de recurso na zona x valor da unidade, vender bruto ou refinar) e desconta a distância. Se os preços mudarem, a ordem muda.
+- **Zonas amarelas prováveis:** o arquivo do jogo não lista recurso nas zonas amarelas (que são de tier 5 ou 6). Elas aparecem à parte, com a chance estimada pelo **bioma** (provável ou possível, conforme os recursos que as zonas desse bioma costumam ter no arquivo) e pelo tier da zona, sem quantidade. É uma estimativa, não um dado confirmado.
 - **Rotas de coleta:** um circuito saindo da cidade e voltando, só por zonas seguras, e outro que inclui zonas vermelhas. É um percurso simples (sempre o próximo alvo mais perto), não o ótimo.
 
 Controles: servidor (América, Europa, Ásia), cidade de refino (por padrão **Automática**, que escolhe a cidade de maior lucro; ou uma cidade fixa), premium, ignorar Caerleon e "só até T5".
