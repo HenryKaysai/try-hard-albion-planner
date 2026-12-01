@@ -4,10 +4,16 @@
 <style>
 body{font-family:system-ui,sans-serif;background:#14161a;color:#e6e6e6;margin:0;padding:20px;max-width:1200px}
 h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 6px}
-.nav{margin:6px 0 14px;font-size:14px}.nav a{color:#7fb0ff;margin-right:12px;text-decoration:none}.nav a.on{color:#fff;font-weight:700}
+.nav{margin:6px 0 12px;font-size:14px}.nav a{color:#7fb0ff;margin-right:12px;text-decoration:none}.nav a.on{color:#fff;font-weight:700}
+.tiers{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.chip{background:#1e232b;border:2px solid #3a404a;border-radius:10px;padding:8px 14px;color:#e6e6e6;cursor:pointer;font-size:16px;font-weight:700;min-width:74px;text-align:center}
+.chip small{display:block;font-weight:400;font-size:11.5px;margin-top:2px}
+.chip.on{background:#2d6cdf;border-color:#7fb0ff}
+.chip .pos{color:#4ade80}.chip.on .pos{color:#d6ffe4}.chip .neg{color:#f87171}.chip.on .neg{color:#ffd0d0}
+.tiernote{color:#999;font-size:12.5px;margin:2px 0 12px}
 .bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:14px}
-select,button{background:#23272e;color:#e6e6e6;border:1px solid #3a404a;border-radius:6px;padding:7px 10px;font-size:14px}
-button{cursor:pointer;background:#2d6cdf;border-color:#2d6cdf}
+select,button.go{background:#23272e;color:#e6e6e6;border:1px solid #3a404a;border-radius:6px;padding:7px 10px;font-size:14px}
+button.go{cursor:pointer;background:#2d6cdf;border-color:#2d6cdf}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{padding:8px 9px;border-bottom:1px solid #2a2f37;text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}th{background:#1b1e24}
@@ -18,62 +24,78 @@ small{color:#8a8f98;display:block;font-size:11.5px}
 .warn{background:#2a2312;border:1px solid #5a4a1a;border-radius:8px;padding:10px 12px;font-size:13px;color:#e9d9a6;margin-top:16px;line-height:1.5}
 .k-azul{color:#4a90e2}.k-amarela{color:#e5c443}.k-vermelha{color:#e5534b}
 p.rt{margin:6px 0}
+.step{background:#1b1e24;border-radius:6px;padding:6px 10px;margin:6px 0;font-size:13.5px;line-height:1.6}
+.step b.n{display:inline-block;background:#ff9f1a;color:#000;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;margin-right:4px}
 #base{background:#122219;border:1px solid #1f5a36;border-radius:10px;padding:12px 14px;margin:6px 0 14px;font-size:14px;line-height:1.5}
 #base h2{margin:0 0 6px;font-size:16px;color:#7ee2a5}
 #base table{margin-top:8px;font-size:13px}
 </style></head><body>
 <h1>Barras de metal (Minério e Barras)</h1>
 <div class="nav"><a href="couro.html">Couro</a><a href="barras.html" class=on>Barras de metal</a><a href="tabuas.html">Tábuas</a><a href="tecido.html">Tecido</a><a href="pedra.html">Blocos de pedra</a></div>
+
+<div style="font-size:14px;font-weight:600">Tier do material</div>
+<div class="tiers" id="tiers"></div>
+<div class="tiernote">Escolha o tier: lucro, zonas de coleta, rotas e melhor base abaixo se recalculam para ele. O número em cada botão é o melhor lucro por refino agora.</div>
+
 <div id="base"></div>
 <div class="bar">
  <label>Servidor <select id="srv"><option value="west">América (West)</option><option value="europe">Europa</option><option value="east">Ásia (East)</option></select></label>
  <label>Cidade de refino <select id="rc"></select></label>
+ <label>Entregar em <select id="dl"></select></label>
+ <label>Rota de coleta no mapa <select id="cr"><option value="seg">Só zonas seguras</option><option value="verm">Com zonas vermelhas</option><option value="amar">Zonas amarelas prováveis</option></select></label>
  <label><input type="checkbox" id="prem" checked> Premium</label>
  <label><input type="checkbox" id="noc" checked> Ignorar Caerleon</label>
- <label><input type="checkbox" id="t5" checked> Só até T5</label>
  <label><input type="checkbox" id="auto" checked> Atualizar a cada 5 min</label>
- <button id="go">Buscar preços</button>
+ <button class="go" id="go">Buscar preços</button>
 </div>
 <div id="msg"></div><div id="alert"></div>
 
-<h2>Refinar em <span id="rcn"></span></h2>
+<h2>Mapa: o que fazer, na ordem</h2>
+<div id="map"></div>
+<div class="m" style="font-size:12.5px;margin:6px 0;line-height:1.7">
+ As <b>setas</b> mostram o sentido a seguir.
+ <span style="color:#2dd4ff">▶ Azul-claro</span> ou <span style="color:#ff5c5c">▶ vermelho</span> ou <span style="color:#ffd23f">▶ amarelo</span> (conforme a rota escolhida) = <b>ir coletar</b>, passando pelas paradas numeradas e voltando à cidade.
+ <span style="color:#4ade80">▶ Verde</span> = <b>entregar</b> o refinado, da cidade de refino até a cidade de venda.
+ Pontos: <span class="k-azul">azul (segura)</span> · <span class="k-amarela">amarela</span> · <span class="k-vermelha">vermelha (perigosa)</span> · <span style="color:#b06ad8">Caerleon</span>. Pontinhos laranja: outras boas zonas de coleta.
+</div>
+<div id="steps"></div>
+
+<h2>Refinar em <span id="rcn"></span> (T<span class="tn"></span>)</h2>
 <table><thead><tr><th>Tier</th><th>Minério (bruto)</th><th>Barras do tier anterior</th><th>Custo por refino</th><th>Melhor lucro</th><th>Vale por unidade bruta</th><th>Vender bruto aqui</th></tr></thead><tbody id="t1"></tbody></table>
 
-<h2>Lucro por refino, por cidade de venda</h2>
+<h2>Lucro por refino, por cidade de venda (T<span class="tn"></span>)</h2>
 <table><thead id="h2"></thead><tbody id="t2"></tbody></table>
 
-<h2>Rotas seguras até cada cidade de venda</h2>
+<h2>Rotas seguras de entrega, por cidade de venda</h2>
 <div id="rt"></div>
 
-<h2>Onde coletar (ranking pelo valor atual dos preços)</h2>
-<div id="map"></div>
-<div class="m" style="font-size:12px;margin:6px 0">Pontos: <span class="k-azul">azul (segura)</span> · <span class="k-amarela">amarela</span> · <span class="k-vermelha">vermelha (perigosa)</span> · <span style="color:#b06ad8">Caerleon</span>. Linha verde: rota segura da cidade de refino. <b style="color:#ff9f1a">Círculo laranja numerado</b>: melhores zonas de coleta agora. <span style="color:#2dd4ff">Tracejado azul-claro</span>: rota de coleta só por zonas seguras. <span style="color:#ff5c5c">Tracejado vermelho</span>: rota que inclui zonas vermelhas. <span style="color:#ffd23f">Círculo amarelo tracejado com ?</span>: zona amarela que provavelmente tem o recurso, sem contagem nos dados.</div>
-<table><thead><tr><th>#</th><th>Zona</th><th>Tipo</th><th>Saltos</th><th>T3</th><th>T4</th><th>T5</th><th>Valor estimado (prata)</th></tr></thead><tbody id="tg"></tbody></table>
-<h2>Zonas amarelas prováveis (sem contagem nos dados)</h2>
+<h2>Onde coletar T<span class="tn"></span> (ranking pelo valor atual)</h2>
+<table><thead><tr><th>#</th><th>Zona</th><th>Tipo</th><th>Saltos</th><th>Qtd. de T<span class="tn"></span></th><th>Valor estimado (prata)</th><th>Parada na rota</th></tr></thead><tbody id="tg"></tbody></table>
+
+<h2>Zonas amarelas prováveis para T<span class="tn"></span> (sem contagem nos dados)</h2>
 <table><thead><tr><th>#</th><th>Zona</th><th>Saltos</th><th>Chance de ter Minério</th><th>Tier da zona</th></tr></thead><tbody id="ty"></tbody></table>
-<div id="cy"></div>
-<h2>Rotas de coleta saindo de <span id="hc"></span></h2>
-<div id="circ"></div>
 
 <div class="warn">Contagem de recurso por zona vem dos dados oficiais do jogo (nós de recurso; animais para pele, considerando 1 unidade por animal, o que é uma estimativa). Nesses dados T4 e T5 aparecem só em poucas zonas azuis (T4) e em zonas vermelhas. Zonas amarelas são de tier 5 ou 6, mas o arquivo não lista recurso nelas (nem em quase todas as vermelhas): por isso elas aparecem à parte, como estimativa pelo bioma e pelo tier da zona, sem quantidade. Pelo conhecimento do jogo, o tier da zona define até que tier de recurso aparece, mas isso não está confirmado nos dados. Zona vermelha: se morrer, você perde o equipamento. Zonas amarelas permitem PvP; confira no jogo o que se perde ao morrer nelas. As rotas não contam portais nem estradas de Avalon. Confira no mapa do jogo.</div>
 <div class="note">
-Tudo nesta página é recalculado quando os preços mudam (botão ou atualização automática): lucro, melhor cidade de venda, rotas e ranking das zonas de coleta. "Valor estimado" de uma zona = soma, para cada tier, de (quantidade de recurso x valor da unidade), onde o valor da unidade é o maior entre vender o bruto e refinar (já descontando o refinado anterior). A ordem do ranking desconta a distância.<br>
-Lucro = receita líquida (preço de venda menos 4% ou 8% de imposto e 2,5% de ordem) menos o custo de refinar. Retorno de materiais: 36,7% na cidade com bônus (Thetford) e 15,2% nas outras, sem foco. Receitas: 2, 3, 4, 5 e 5 brutos para T4 a T8, mais 1 refinado do tier anterior. Não conta a taxa da estação.
+Tudo é recalculado quando os preços mudam (botão ou atualização automática) e quando você muda o tier, a cidade, o destino ou a rota: lucro, melhor cidade de venda, rotas, ranking das zonas de coleta e mapa. "Valor estimado" de uma zona = quantidade do tier escolhido x valor da unidade (o maior entre vender o bruto e refinar, já descontando o refinado anterior). O ranking desconta a distância.<br>
+Lucro = receita líquida (preço de venda menos 4% ou 8% de imposto e 2,5% de ordem) menos o custo de refinar. Retorno de materiais: 36,7% na cidade com bônus (Thetford) e 15,2% nas outras, sem foco. Receitas: 2, 2, 3, 4, 5 e 5 brutos para T3 a T8, mais 1 refinado do tier anterior. Não conta a taxa da estação.
 "~" marca estimativa pela média do histórico dos últimos dias. Abaixo de cada preço: volume médio vendido por dia. Preços de ordens atuais têm prioridade sobre o histórico.
-"Cidade de refino: Automática" escolhe a cidade que dá o maior lucro somado dos tiers mostrados.
+"Cidade de refino: Automática" escolhe a cidade de maior lucro no tier escolhido; "Entregar em: Automático" escolhe a de maior lucro.
 </div>
 <script>
 const KEY="ORE",REF="METALBAR",BONUS="Thetford";
-const G={"z":{"0004":{"n":"Swamp Cross","k":"azul","x":-52.4,"y":-160.5,"c":[0,0,0],"e":["0202","0205","4210"]},"4206":{"n":"Tharcal Fissure","k":"amarela","x":76.2,"y":-235.3,"c":[0,0,0],"e":["4208","4209","4211","4213"],"p":1,"zt":5},"4209":{"n":"Cairn Darg","k":"amarela","x":99.6,"y":-245.3,"c":[0,0,0],"e":["1007","4204","4206","4218"],"p":1,"zt":5},"4210":{"n":"Gwan Gorge","k":"azul","x":-28.5,"y":-164.7,"c":[12,0,0],"e":["0004","0202","0204","0215"]},"4215":{"n":"Malag Crevasse","k":"vermelha","x":26.8,"y":-255.9,"c":[0,61,88],"e":["0005","3201","4216","4222"]},"4216":{"n":"Creag Morr","k":"vermelha","x":36.9,"y":-271.2,"c":[0,0,0],"e":["1209","3003","4215","4223"]},"4213":{"n":"Cairn Camain","k":"amarela","x":61.8,"y":-226.4,"c":[0,0,0],"e":["4000","4206","4214","4221"],"p":1,"zt":5},"4212":{"n":"Cairn Glascore","k":"amarela","x":21.2,"y":-204.4,"c":[0,0,0],"e":["0201","0211","0221","4205"],"p":1,"zt":5},"4207":{"n":"Pen Gent","k":"azul","x":59.1,"y":-184.1,"c":[0,0,0],"e":["4000","4201","4202","4214"]},"4201":{"n":"Pen Garn","k":"azul","x":45.4,"y":-180.3,"c":[0,0,0],"e":["4205","4207","4219","4249"]},"4203":{"n":"Crose Gorge","k":"azul","x":91.6,"y":-191.5,"c":[11,0,0],"e":["1201","4000","4006","4202"]},"3201":{"n":"Birken Fell","k":"vermelha","x":14.0,"y":-271.7,"c":[0,0,0],"e":["3003","3202","4215"]},"3204":{"n":"Eldon Hill","k":"amarela","x":-45.2,"y":-263.1,"c":[0,0,0],"e":["3004","3203","3205","3208"],"p":1,"zt":5},"3203":{"n":"Lewsdon Hill","k":"amarela","x":-50.8,"y":-248.4,"c":[0,0,0],"e":["0212","0219","3204","3206"],"p":1,"zt":5},"3207":{"n":"Blackthorn Quarry","k":"azul","x":-44.4,"y":-296.7,"c":[0,0,0],"e":["3004","3205","3214","3220"]},"3206":{"n":"Haytor","k":"azul","x":-68.3,"y":-259.2,"c":[0,0,0],"e":["0213","3004","3203","3209"]},"3209":{"n":"Brent Knoll","k":"azul","x":-81.8,"y":-283.5,"c":[11,0,0],"e":["0214","3002","3206","3210"]},"3210":{"n":"Mase Knoll","k":"azul","x":-78.4,"y":-300.5,"c":[13,0,0],"e":["3002","3004","3209","3214"]},"3212":{"n":"Croker Hill","k":"amarela","x":-39.2,"y":-324.9,"c":[0,0,0],"e":["3214","3219","3220","3249"],"p":1,"zt":5},"3215":{"n":"Goffers Knoll","k":"azul","x":-23.1,"y":-378.1,"c":[11,0,0],"e":["2002","3213"]},"3213":{"n":"Vixen Tor","k":"azul","x":-10.3,"y":-368.2,"c":[0,0,0],"e":["2211","2214","3215","3216"]},"2215":{"n":"Prospector's Hope","k":"azul","x":15.4,"y":-401.3,"c":[12,0,0],"e":["2002","2212","2214"]},"2213":{"n":"Steelhide Meadow","k":"azul","x":112.3,"y":-392.2,"c":[0,0,0],"e":["1217","2216","2217"]},"2212":{"n":"Longmarch Meadow","k":"azul","x":26.2,"y":-387.5,"c":[0,0,0],"e":["2000","2207","2210","2215"]},"2209":{"n":"Lazygrass Plain","k":"amarela","x":36.3,"y":-356.6,"c":[0,0,0],"e":["2000","2201","2208","2210"],"p":1,"zt":5},"2210":{"n":"Snapshaft Trough","k":"amarela","x":42.5,"y":-374.9,"c":[0,0,0],"e":["2207","2209","2212","2218"],"p":1,"zt":5},"2207":{"n":"Drywater Meadow","k":"azul","x":46.4,"y":-391.8,"c":[0,0,0],"e":["2206","2210","2212","2217"]},"2206":{"n":"Parchthroat Plain","k":"amarela","x":73.4,"y":-380.2,"c":[0,0,0],"e":["1217","2207","2217","2218"],"p":1,"zt":6},"2204":{"n":"Deadvein Gully","k":"vermelha","x":16.7,"y":-312.8,"c":[0,0,0],"e":["1213","2203","2205"]},"2203":{"n":"Roastcorpse Steppe","k":"vermelha","x":10.8,"y":-299.8,"c":[0,0,0],"e":["2204","3003","3202"]},"2201":{"n":"Kindlegrass Steppe","k":"vermelha","x":45.6,"y":-343.9,"c":[0,0,0],"e":["2009","2209","2218","2221"]},"1215":{"n":"Ferndell","k":"azul","x":118.7,"y":-321.4,"c":[0,0,0],"e":["1000","1206","2202"]},"1213":{"n":"Wyre Forest","k":"vermelha","x":43.7,"y":-294.2,"c":[0,0,0],"e":["1209","2204","3003"]},"1212":{"n":"Stagbourne","k":"azul","x":137.3,"y":-327.9,"c":[0,0,0],"e":["1000","1006","1208","2202"]},"1210":{"n":"Murkweald","k":"vermelha","x":72.6,"y":-321.9,"c":[0,0,0],"e":["1205","1209","2221","2222"]},"1209":{"n":"Longtimber Glen","k":"vermelha","x":56.1,"y":-284.0,"c":[0,0,0],"e":["1210","1213","1223","4216"]},"1207":{"n":"Birchcopse","k":"azul","x":139.5,"y":-307.3,"c":[0,0,0],"e":["1000","1208","1216"]},"1206":{"n":"Willow Wood","k":"amarela","x":102.1,"y":-334.7,"c":[0,0,0],"e":["1215","1218","1221","2216"],"p":0,"zt":5},"1204":{"n":"Oakcopse","k":"azul","x":139.3,"y":-257.7,"c":[0,0,0],"e":["1202","1203","1216","1220"]},"1203":{"n":"Rowanwood","k":"amarela","x":119.9,"y":-245.0,"c":[0,0,0],"e":["1007","1202","1204","4204"],"p":0,"zt":6},"1201":{"n":"Larchroad","k":"azul","x":101.5,"y":-207.5,"c":[0,0,0],"e":["1246","4006","4203","4208"]},"4204":{"n":"Pen Kerrig","k":"azul","x":101.8,"y":-227.3,"c":[0,0,0],"e":["1203","1246","4208","4209"]},"0214":{"n":"Slimehag","k":"azul","x":-95.1,"y":-267.6,"c":[0,0,0],"e":["0213","3002","3209"]},"0212":{"n":"Bonepool Marsh","k":"amarela","x":-68.5,"y":-235.3,"c":[0,0,0],"e":["0209","0210","0213","3203"],"p":0,"zt":6},"0211":{"n":"Spectral Sump","k":"vermelha","x":31.0,"y":-214.8,"c":[0,0,0],"e":["0222","4212","4214","4221"]},"0203":{"n":"Willowsigh Marsh","k":"amarela","x":-8.1,"y":-200.5,"c":[0,0,0],"e":["0000","0201","0207","0221"],"p":0,"zt":5},"0208":{"n":"Stumprot Swamp","k":"vermelha","x":-11.1,"y":-247.2,"c":[0,0,0],"e":["0005","0218","3208","3245"]},"0206":{"n":"Dusklight Fen","k":"azul","x":-35.6,"y":-191.3,"c":[0,0,0],"e":["0000","0205","0220"]},"0209":{"n":"Dewleaf Fen","k":"azul","x":-70.7,"y":-209.4,"c":[0,0,0],"e":["0212","0213","0216"]},"0205":{"n":"Stinkhag","k":"azul","x":-54.9,"y":-179.4,"c":[0,0,0],"e":["0004","0202","0206","0216"]},"0202":{"n":"Chillhag","k":"azul","x":-40.2,"y":-173.2,"c":[0,0,0],"e":["0000","0004","0205","4210"]},"2208":{"n":"Slowtree Plain","k":"amarela","x":17.6,"y":-351.6,"c":[0,0,0],"e":["2009","2209","2219"],"p":1,"zt":5},"2211":{"n":"Smoothfloor Cleft","k":"azul","x":2.6,"y":-362.5,"c":[0,0,0],"e":["2000","2220","3213"]},"3205":{"n":"Gutras Hill","k":"amarela","x":-27.3,"y":-273.2,"c":[0,0,0],"e":["3204","3207","3245"],"p":1,"zt":5},"3202":{"n":"Mardale","k":"vermelha","x":1.0,"y":-285.3,"c":[0,0,0],"e":["2203","3201","3245"]},"0210":{"n":"Wispwhisper Marsh","k":"amarela","x":-57.4,"y":-223.6,"c":[0,0,0],"e":["0212","0219","0220"],"p":0,"zt":6},"0213":{"n":"Curlew Fen","k":"azul","x":-86.3,"y":-250.4,"c":[0,0,0],"e":["0209","0212","0214","3206"]},"3211":{"n":"Saddle Tor","k":"azul","x":-41.7,"y":-376.4,"c":[0,0,0],"e":["3216","3218","3249"]},"0204":{"n":"Windripple Fen","k":"azul","x":-6.9,"y":-176.1,"c":[0,0,0],"e":["0000","0201","0217","4210"]},"4208":{"n":"Mawar Gorge","k":"azul","x":87.0,"y":-213.9,"c":[0,0,0],"e":["1201","4000","4204","4206"]},"1202":{"n":"Russerdell","k":"azul","x":129.5,"y":-232.6,"c":[0,0,0],"e":["1203","1204","1246"]},"4202":{"n":"Bryn Gorge","k":"azul","x":74.7,"y":-184.1,"c":[12,0,0],"e":["4006","4203","4207","4249"]},"4205":{"n":"Cairn Gorm","k":"amarela","x":31.0,"y":-194.2,"c":[0,0,0],"e":["4201","4212","4214","4220"],"p":1,"zt":5},"3208":{"n":"Bowscale Fell","k":"vermelha","x":-31.0,"y":-248.5,"c":[0,0,0],"e":["0208","0219","3204"]},"4214":{"n":"Cairn Fidair","k":"amarela","x":44.5,"y":-208.1,"c":[0,0,0],"e":["0211","4205","4207","4213"],"p":1,"zt":5},"4211":{"n":"Creag Garr","k":"vermelha","x":56.6,"y":-248.1,"c":[0,0,0],"e":["4206","4221","4223"]},"0207":{"n":"Nightcreak Marsh","k":"amarela","x":-14.5,"y":-217.7,"c":[0,0,0],"e":["0203","0218","0223"],"p":0,"zt":5},"2214":{"n":"Fractured Ground","k":"azul","x":6.3,"y":-384.3,"c":[11,0,0],"e":["2000","2002","2215","3213"]},"2202":{"n":"Cracked Earth","k":"azul","x":131.5,"y":-345.6,"c":[12,0,0],"e":["1006","1212","1215","2216"]},"1208":{"n":"Redlake","k":"azul","x":153.3,"y":-318.2,"c":[0,0,0],"e":["1006","1207","1212"]},"1211":{"n":"Yew Wood","k":"amarela","x":111.3,"y":-286.1,"c":[0,0,0],"e":["1000","1214","1220","1222"],"p":0,"zt":5},"1205":{"n":"Highbole Glen","k":"vermelha","x":88.3,"y":-279.0,"c":[0,0,0],"e":["1210","1214","1222","1223"]},"1214":{"n":"Hornbeam Wood","k":"amarela","x":99.9,"y":-294.6,"c":[0,0,0],"e":["1205","1211","1218"],"p":0,"zt":5},"2002":{"n":"Steppe Cross","k":"azul","x":0.1,"y":-403.6,"c":[0,0,0],"e":["2214","2215","3215"]},"3002":{"n":"Highland Cross","k":"azul","x":-96.4,"y":-302.4,"c":[0,0,0],"e":["0214","3209","3210"]},"3214":{"n":"Haldon Tor","k":"azul","x":-62.9,"y":-312.6,"c":[0,0,0],"e":["3207","3210","3212","3249"]},"3004":{"n":"Martlock","k":"azul","x":-58.6,"y":-280.3,"c":[0,0,0],"e":["3204","3206","3207","3210"]},"4000":{"n":"Fort Sterling","k":"azul","x":70.8,"y":-208.9,"c":[0,0,0],"e":["4203","4207","4208","4213"]},"1006":{"n":"Forest Cross","k":"azul","x":155.0,"y":-333.0,"c":[0,0,0],"e":["1208","1212","2202"]},"4006":{"n":"Mountain Cross","k":"azul","x":101.1,"y":-179.1,"c":[0,0,0],"e":["1201","4202","4203"]},"0000":{"n":"Thetford","k":"azul","x":-19.8,"y":-187.3,"c":[0,0,0],"e":["0202","0203","0204","0206"]},"0201":{"n":"Sleetwater Basin","k":"amarela","x":6.9,"y":-192.6,"c":[0,0,0],"e":["0203","0204","4212","4220"],"p":0,"zt":5},"1000":{"n":"Lymhurst","k":"azul","x":127.5,"y":-313.7,"c":[0,0,0],"e":["1207","1211","1212","1215"]},"0005":{"n":"Camlann","k":"vermelha","x":11.4,"y":-243.0,"c":[0,0,0],"e":["0208","0222","0223","4215"]},"2009":{"n":"Astolat","k":"vermelha","x":28.8,"y":-336.8,"c":[0,0,0],"e":["2201","2205","2208","2221"]},"2000":{"n":"Bridgewatch","k":"azul","x":15.8,"y":-370.8,"c":[0,0,0],"e":["2209","2211","2212","2214"]},"3003":{"n":"Caerleon","k":"caerleon","x":28.2,"y":-288.9,"c":[0,0,0],"e":["1213","2203","3201","4216"]},"3245":{"n":"Runnel Sink","k":"vermelha","x":-12.2,"y":-274.8,"c":[0,0,0],"e":["0208","3202","3205","3221"]},"1007":{"n":"Inis Mon","k":"amarela","x":113.7,"y":-262.2,"c":[0,0,0],"e":["1203","1220","1222","4209"],"p":1,"zt":5},"1246":{"n":"Cedarcopse","k":"azul","x":116.0,"y":-215.3,"c":[0,0,0],"e":["1201","1202","4204"]},"3249":{"n":"Bellever Tor","k":"azul","x":-52.7,"y":-335.1,"c":[0,0,0],"e":["3211","3212","3214","3218"]},"4249":{"n":"Pen Uchaf","k":"azul","x":58.1,"y":-162.1,"c":[88,52,0],"e":["4201","4202","4217"]},"2205":{"n":"Shiftshadow Expanse","k":"vermelha","x":9.3,"y":-328.7,"c":[0,0,0],"e":["2009","2204","2219","3222"]},"1009":{"n":"Forgotten Woods","k":"azul","x":-122.1,"y":-326.1,"c":[0,0,0],"e":["1011"]},"1010":{"n":"Mountain Fort","k":"azul","x":-115.7,"y":-325.4,"c":[0,0,0],"e":["1011"]},"1011":{"n":"The Cove","k":"azul","x":-123.3,"y":-331.2,"c":[0,0,0],"e":["1009","1010"]},"0215":{"n":"Murky Fen","k":"azul","x":-22.2,"y":-144.7,"c":[0,0,0],"e":["0217","4210","4217"]},"0216":{"n":"Fog Fen","k":"azul","x":-67.7,"y":-187.2,"c":[0,0,0],"e":["0205","0209","0220"]},"0217":{"n":"Drownhorse Basin","k":"amarela","x":-1.4,"y":-159.3,"c":[0,0,0],"e":["0204","0215","4217","4220"],"p":0,"zt":5},"0218":{"n":"Slithertail Marsh","k":"amarela","x":-28.9,"y":-225.2,"c":[0,0,0],"e":["0207","0208","0219","0220"],"p":0,"zt":5},"0219":{"n":"Wanderlure Basin","k":"amarela","x":-41.6,"y":-233.0,"c":[0,0,0],"e":["0210","0218","3203","3208"],"p":0,"zt":5},"0220":{"n":"Falsestep Marsh","k":"amarela","x":-53.3,"y":-201.4,"c":[0,0,0],"e":["0206","0210","0216","0218"],"p":0,"zt":5},"0221":{"n":"Darkground Swamp","k":"vermelha","x":5.5,"y":-222.2,"c":[0,0,0],"e":["0203","0222","0223","4212"]},"0222":{"n":"Anklesnag Mire","k":"vermelha","x":25.8,"y":-231.2,"c":[0,0,0],"e":["0005","0211","0221","4222"]},"0223":{"n":"Dusktree Swamp","k":"vermelha","x":-6.6,"y":-229.1,"c":[0,0,0],"e":["0005","0207","0221"]},"1216":{"n":"Flynsdell","k":"azul","x":139.1,"y":-287.4,"c":[0,0,0],"e":["1204","1207","1220"]},"1217":{"n":"Pinecopse","k":"azul","x":104.0,"y":-377.5,"c":[0,0,0],"e":["1221","2206","2213","2216"]},"1218":{"n":"Deeproot Wood","k":"amarela","x":87.9,"y":-317.8,"c":[0,0,0],"e":["1206","1214","2222"],"p":0,"zt":6},"1220":{"n":"Aspenwood","k":"amarela","x":123.5,"y":-274.7,"c":[0,0,0],"e":["1007","1204","1211","1216"],"p":0,"zt":5},"1221":{"n":"Spindlewood","k":"amarela","x":100.5,"y":-350.2,"c":[0,0,0],"e":["1206","1217","2218","2222"],"p":0,"zt":6},"1222":{"n":"Owlsong Glen","k":"vermelha","x":96.1,"y":-266.9,"c":[0,0,0],"e":["1007","1205","1211","4218"]},"1223":{"n":"Nightbloom Forest","k":"vermelha","x":72.1,"y":-276.4,"c":[0,0,0],"e":["1205","1209","4218","4223"]},"2216":{"n":"Dryfield Meadow","k":"azul","x":129.3,"y":-359.9,"c":[0,0,0],"e":["1206","1217","2202","2213"]},"2217":{"n":"Sandgust Cleft","k":"azul","x":64.1,"y":-400.1,"c":[0,0,0],"e":["2206","2207","2213"]},"2218":{"n":"Longshadow Plain","k":"amarela","x":59.9,"y":-365.9,"c":[0,0,0],"e":["1221","2201","2206","2210"],"p":1,"zt":5},"2219":{"n":"Flatriver Trough","k":"amarela","x":2.3,"y":-344.2,"c":[0,0,0],"e":["2205","2208","2220","3217"],"p":1,"zt":5},"2220":{"n":"Redstone Plain","k":"amarela","x":-13.1,"y":-350.2,"c":[0,0,0],"e":["2211","2219","3216","3219"],"p":1,"zt":5},"2221":{"n":"Flimmerair Steppe","k":"vermelha","x":33.3,"y":-309.0,"c":[0,0,0],"e":["1210","2009","2201"]},"2222":{"n":"Goldshimmer Plain","k":"amarela","x":84.6,"y":-337.6,"c":[0,0,0],"e":["1210","1218","1221"],"p":1,"zt":6},"3216":{"n":"Kilmar Tor","k":"azul","x":-24.3,"y":-363.2,"c":[0,0,0],"e":["2220","3211","3213","3218"]},"3217":{"n":"Carns Hill","k":"amarela","x":-19.4,"y":-331.7,"c":[0,0,0],"e":["2219","3219","3220","3222"],"p":1,"zt":6},"3218":{"n":"Brons Hill","k":"amarela","x":-39.7,"y":-356.6,"c":[0,0,0],"e":["3211","3216","3219","3249"],"p":1,"zt":6},"3219":{"n":"Felniks Hill","k":"amarela","x":-31.6,"y":-343.2,"c":[0,0,0],"e":["2220","3212","3217","3218"],"p":1,"zt":6},"3220":{"n":"Adrens Hill","k":"amarela","x":-34.3,"y":-307.4,"c":[0,0,0],"e":["3207","3212","3217","3221"],"p":1,"zt":5},"3221":{"n":"Garrow Fell","k":"vermelha","x":-12.7,"y":-302.5,"c":[0,0,0],"e":["3220","3222","3245"]},"3222":{"n":"Broken Fell","k":"vermelha","x":-9.7,"y":-319.9,"c":[0,0,0],"e":["2205","3217","3221"]},"4217":{"n":"Pen Fenair","k":"azul","x":18.7,"y":-148.6,"c":[0,0,0],"e":["0215","0217","4219","4249"]},"4218":{"n":"Cairn Drain","k":"amarela","x":88.4,"y":-251.8,"c":[0,0,0],"e":["1222","1223","4209"],"p":1,"zt":6},"4219":{"n":"Caulder Fissure","k":"amarela","x":36.7,"y":-166.9,"c":[0,0,0],"e":["4201","4217","4220"],"p":1,"zt":6},"4220":{"n":"Cairn Cloch","k":"amarela","x":18.9,"y":-176.8,"c":[0,0,0],"e":["0201","0217","4205","4219"],"p":1,"zt":6},"4221":{"n":"Creag Dhor","k":"vermelha","x":47.0,"y":-232.2,"c":[0,61,88],"e":["0211","4211","4213"]},"4222":{"n":"Creag Meagir","k":"vermelha","x":42.0,"y":-245.8,"c":[0,0,0],"e":["0222","4215","4223"]},"4223":{"n":"Domhain Chasm","k":"vermelha","x":51.2,"y":-261.7,"c":[0,0,0],"e":["1223","4211","4216","4222"]}},"cities":{"Martlock":"3004","Thetford":"0000","Fort Sterling":"4000","Lymhurst":"1000","Bridgewatch":"2000","Caerleon":"3003"}};
+const G={"z":{"0004":{"n":"Swamp Cross","k":"azul","x":-52.4,"y":-160.5,"c":[0,0,0,0,0,0],"e":["0202","0205","4210"]},"4206":{"n":"Tharcal Fissure","k":"amarela","x":76.2,"y":-235.3,"c":[0,0,0,0,0,0],"e":["4208","4209","4211","4213"],"p":1,"zt":5},"4209":{"n":"Cairn Darg","k":"amarela","x":99.6,"y":-245.3,"c":[0,0,0,0,0,0],"e":["1007","4204","4206","4218"],"p":1,"zt":5},"4210":{"n":"Gwan Gorge","k":"azul","x":-28.5,"y":-164.7,"c":[12,0,0,0,0,0],"e":["0004","0202","0204","0215"]},"4215":{"n":"Malag Crevasse","k":"vermelha","x":26.8,"y":-255.9,"c":[0,61,88,52,0,0],"e":["0005","3201","4216","4222"]},"4216":{"n":"Creag Morr","k":"vermelha","x":36.9,"y":-271.2,"c":[0,0,0,0,0,0],"e":["1209","3003","4215","4223"]},"4213":{"n":"Cairn Camain","k":"amarela","x":61.8,"y":-226.4,"c":[0,0,0,0,0,0],"e":["4000","4206","4214","4221"],"p":1,"zt":5},"4212":{"n":"Cairn Glascore","k":"amarela","x":21.2,"y":-204.4,"c":[0,0,0,0,0,0],"e":["0201","0211","0221","4205"],"p":1,"zt":5},"4207":{"n":"Pen Gent","k":"azul","x":59.1,"y":-184.1,"c":[0,0,0,0,0,0],"e":["4000","4201","4202","4214"]},"4201":{"n":"Pen Garn","k":"azul","x":45.4,"y":-180.3,"c":[0,0,0,0,0,0],"e":["4205","4207","4219","4249"]},"4203":{"n":"Crose Gorge","k":"azul","x":91.6,"y":-191.5,"c":[11,0,0,0,0,0],"e":["1201","4000","4006","4202"]},"3201":{"n":"Birken Fell","k":"vermelha","x":14.0,"y":-271.7,"c":[0,0,0,0,0,0],"e":["3003","3202","4215"]},"3204":{"n":"Eldon Hill","k":"amarela","x":-45.2,"y":-263.1,"c":[0,0,0,0,0,0],"e":["3004","3203","3205","3208"],"p":1,"zt":5},"3203":{"n":"Lewsdon Hill","k":"amarela","x":-50.8,"y":-248.4,"c":[0,0,0,0,0,0],"e":["0212","0219","3204","3206"],"p":1,"zt":5},"3207":{"n":"Blackthorn Quarry","k":"azul","x":-44.4,"y":-296.7,"c":[0,0,0,0,0,0],"e":["3004","3205","3214","3220"]},"3206":{"n":"Haytor","k":"azul","x":-68.3,"y":-259.2,"c":[0,0,0,0,0,0],"e":["0213","3004","3203","3209"]},"3209":{"n":"Brent Knoll","k":"azul","x":-81.8,"y":-283.5,"c":[11,0,0,0,0,0],"e":["0214","3002","3206","3210"]},"3210":{"n":"Mase Knoll","k":"azul","x":-78.4,"y":-300.5,"c":[13,0,0,0,0,0],"e":["3002","3004","3209","3214"]},"3212":{"n":"Croker Hill","k":"amarela","x":-39.2,"y":-324.9,"c":[0,0,0,0,0,0],"e":["3214","3219","3220","3249"],"p":1,"zt":5},"3215":{"n":"Goffers Knoll","k":"azul","x":-23.1,"y":-378.1,"c":[11,0,0,0,0,0],"e":["2002","3213"]},"3213":{"n":"Vixen Tor","k":"azul","x":-10.3,"y":-368.2,"c":[0,0,0,0,0,0],"e":["2211","2214","3215","3216"]},"2215":{"n":"Prospector's Hope","k":"azul","x":15.4,"y":-401.3,"c":[12,0,0,0,0,0],"e":["2002","2212","2214"]},"2213":{"n":"Steelhide Meadow","k":"azul","x":112.3,"y":-392.2,"c":[0,0,0,0,0,0],"e":["1217","2216","2217"]},"2212":{"n":"Longmarch Meadow","k":"azul","x":26.2,"y":-387.5,"c":[0,0,0,0,0,0],"e":["2000","2207","2210","2215"]},"2209":{"n":"Lazygrass Plain","k":"amarela","x":36.3,"y":-356.6,"c":[0,0,0,0,0,0],"e":["2000","2201","2208","2210"],"p":1,"zt":5},"2210":{"n":"Snapshaft Trough","k":"amarela","x":42.5,"y":-374.9,"c":[0,0,0,0,0,0],"e":["2207","2209","2212","2218"],"p":1,"zt":5},"2207":{"n":"Drywater Meadow","k":"azul","x":46.4,"y":-391.8,"c":[0,0,0,0,0,0],"e":["2206","2210","2212","2217"]},"2206":{"n":"Parchthroat Plain","k":"amarela","x":73.4,"y":-380.2,"c":[0,0,0,0,0,0],"e":["1217","2207","2217","2218"],"p":1,"zt":6},"2204":{"n":"Deadvein Gully","k":"vermelha","x":16.7,"y":-312.8,"c":[0,0,0,0,0,0],"e":["1213","2203","2205"]},"2203":{"n":"Roastcorpse Steppe","k":"vermelha","x":10.8,"y":-299.8,"c":[0,0,0,0,0,0],"e":["2204","3003","3202"]},"2201":{"n":"Kindlegrass Steppe","k":"vermelha","x":45.6,"y":-343.9,"c":[0,0,0,0,0,0],"e":["2009","2209","2218","2221"]},"1215":{"n":"Ferndell","k":"azul","x":118.7,"y":-321.4,"c":[0,0,0,0,0,0],"e":["1000","1206","2202"]},"1213":{"n":"Wyre Forest","k":"vermelha","x":43.7,"y":-294.2,"c":[0,0,0,0,0,0],"e":["1209","2204","3003"]},"1212":{"n":"Stagbourne","k":"azul","x":137.3,"y":-327.9,"c":[0,0,0,0,0,0],"e":["1000","1006","1208","2202"]},"1210":{"n":"Murkweald","k":"vermelha","x":72.6,"y":-321.9,"c":[0,0,0,0,0,0],"e":["1205","1209","2221","2222"]},"1209":{"n":"Longtimber Glen","k":"vermelha","x":56.1,"y":-284.0,"c":[0,0,0,0,0,0],"e":["1210","1213","1223","4216"]},"1207":{"n":"Birchcopse","k":"azul","x":139.5,"y":-307.3,"c":[0,0,0,0,0,0],"e":["1000","1208","1216"]},"1206":{"n":"Willow Wood","k":"amarela","x":102.1,"y":-334.7,"c":[0,0,0,0,0,0],"e":["1215","1218","1221","2216"],"p":0,"zt":5},"1204":{"n":"Oakcopse","k":"azul","x":139.3,"y":-257.7,"c":[0,0,0,0,0,0],"e":["1202","1203","1216","1220"]},"1203":{"n":"Rowanwood","k":"amarela","x":119.9,"y":-245.0,"c":[0,0,0,0,0,0],"e":["1007","1202","1204","4204"],"p":0,"zt":6},"1201":{"n":"Larchroad","k":"azul","x":101.5,"y":-207.5,"c":[0,0,0,0,0,0],"e":["1246","4006","4203","4208"]},"4204":{"n":"Pen Kerrig","k":"azul","x":101.8,"y":-227.3,"c":[0,0,0,0,0,0],"e":["1203","1246","4208","4209"]},"0214":{"n":"Slimehag","k":"azul","x":-95.1,"y":-267.6,"c":[0,0,0,0,0,0],"e":["0213","3002","3209"]},"0212":{"n":"Bonepool Marsh","k":"amarela","x":-68.5,"y":-235.3,"c":[0,0,0,0,0,0],"e":["0209","0210","0213","3203"],"p":0,"zt":6},"0211":{"n":"Spectral Sump","k":"vermelha","x":31.0,"y":-214.8,"c":[0,0,0,0,0,0],"e":["0222","4212","4214","4221"]},"0203":{"n":"Willowsigh Marsh","k":"amarela","x":-8.1,"y":-200.5,"c":[0,0,0,0,0,0],"e":["0000","0201","0207","0221"],"p":0,"zt":5},"0208":{"n":"Stumprot Swamp","k":"vermelha","x":-11.1,"y":-247.2,"c":[0,0,0,0,0,0],"e":["0005","0218","3208","3245"]},"0206":{"n":"Dusklight Fen","k":"azul","x":-35.6,"y":-191.3,"c":[0,0,0,0,0,0],"e":["0000","0205","0220"]},"0209":{"n":"Dewleaf Fen","k":"azul","x":-70.7,"y":-209.4,"c":[0,0,0,0,0,0],"e":["0212","0213","0216"]},"0205":{"n":"Stinkhag","k":"azul","x":-54.9,"y":-179.4,"c":[0,0,0,0,0,0],"e":["0004","0202","0206","0216"]},"0202":{"n":"Chillhag","k":"azul","x":-40.2,"y":-173.2,"c":[0,0,0,0,0,0],"e":["0000","0004","0205","4210"]},"2208":{"n":"Slowtree Plain","k":"amarela","x":17.6,"y":-351.6,"c":[0,0,0,0,0,0],"e":["2009","2209","2219"],"p":1,"zt":5},"2211":{"n":"Smoothfloor Cleft","k":"azul","x":2.6,"y":-362.5,"c":[0,0,0,0,0,0],"e":["2000","2220","3213"]},"3205":{"n":"Gutras Hill","k":"amarela","x":-27.3,"y":-273.2,"c":[0,0,0,0,0,0],"e":["3204","3207","3245"],"p":1,"zt":5},"3202":{"n":"Mardale","k":"vermelha","x":1.0,"y":-285.3,"c":[0,0,0,0,0,0],"e":["2203","3201","3245"]},"0210":{"n":"Wispwhisper Marsh","k":"amarela","x":-57.4,"y":-223.6,"c":[0,0,0,0,0,0],"e":["0212","0219","0220"],"p":0,"zt":6},"0213":{"n":"Curlew Fen","k":"azul","x":-86.3,"y":-250.4,"c":[0,0,0,0,0,0],"e":["0209","0212","0214","3206"]},"3211":{"n":"Saddle Tor","k":"azul","x":-41.7,"y":-376.4,"c":[0,0,0,0,0,0],"e":["3216","3218","3249"]},"0204":{"n":"Windripple Fen","k":"azul","x":-6.9,"y":-176.1,"c":[0,0,0,0,0,0],"e":["0000","0201","0217","4210"]},"4208":{"n":"Mawar Gorge","k":"azul","x":87.0,"y":-213.9,"c":[0,0,0,0,0,0],"e":["1201","4000","4204","4206"]},"1202":{"n":"Russerdell","k":"azul","x":129.5,"y":-232.6,"c":[0,0,0,0,0,0],"e":["1203","1204","1246"]},"4202":{"n":"Bryn Gorge","k":"azul","x":74.7,"y":-184.1,"c":[12,0,0,0,0,0],"e":["4006","4203","4207","4249"]},"4205":{"n":"Cairn Gorm","k":"amarela","x":31.0,"y":-194.2,"c":[0,0,0,0,0,0],"e":["4201","4212","4214","4220"],"p":1,"zt":5},"3208":{"n":"Bowscale Fell","k":"vermelha","x":-31.0,"y":-248.5,"c":[0,0,0,0,0,0],"e":["0208","0219","3204"]},"4214":{"n":"Cairn Fidair","k":"amarela","x":44.5,"y":-208.1,"c":[0,0,0,0,0,0],"e":["0211","4205","4207","4213"],"p":1,"zt":5},"4211":{"n":"Creag Garr","k":"vermelha","x":56.6,"y":-248.1,"c":[0,0,0,0,0,0],"e":["4206","4221","4223"]},"0207":{"n":"Nightcreak Marsh","k":"amarela","x":-14.5,"y":-217.7,"c":[0,0,0,0,0,0],"e":["0203","0218","0223"],"p":0,"zt":5},"2214":{"n":"Fractured Ground","k":"azul","x":6.3,"y":-384.3,"c":[11,0,0,0,0,0],"e":["2000","2002","2215","3213"]},"2202":{"n":"Cracked Earth","k":"azul","x":131.5,"y":-345.6,"c":[12,0,0,0,0,0],"e":["1006","1212","1215","2216"]},"1208":{"n":"Redlake","k":"azul","x":153.3,"y":-318.2,"c":[0,0,0,0,0,0],"e":["1006","1207","1212"]},"1211":{"n":"Yew Wood","k":"amarela","x":111.3,"y":-286.1,"c":[0,0,0,0,0,0],"e":["1000","1214","1220","1222"],"p":0,"zt":5},"1205":{"n":"Highbole Glen","k":"vermelha","x":88.3,"y":-279.0,"c":[0,0,0,0,0,0],"e":["1210","1214","1222","1223"]},"1214":{"n":"Hornbeam Wood","k":"amarela","x":99.9,"y":-294.6,"c":[0,0,0,0,0,0],"e":["1205","1211","1218"],"p":0,"zt":5},"2002":{"n":"Steppe Cross","k":"azul","x":0.1,"y":-403.6,"c":[0,0,0,0,0,0],"e":["2214","2215","3215"]},"3002":{"n":"Highland Cross","k":"azul","x":-96.4,"y":-302.4,"c":[0,0,0,0,0,0],"e":["0214","3209","3210"]},"3214":{"n":"Haldon Tor","k":"azul","x":-62.9,"y":-312.6,"c":[0,0,0,0,0,0],"e":["3207","3210","3212","3249"]},"3004":{"n":"Martlock","k":"azul","x":-58.6,"y":-280.3,"c":[0,0,0,0,0,0],"e":["3204","3206","3207","3210"]},"4000":{"n":"Fort Sterling","k":"azul","x":70.8,"y":-208.9,"c":[0,0,0,0,0,0],"e":["4203","4207","4208","4213"]},"1006":{"n":"Forest Cross","k":"azul","x":155.0,"y":-333.0,"c":[0,0,0,0,0,0],"e":["1208","1212","2202"]},"4006":{"n":"Mountain Cross","k":"azul","x":101.1,"y":-179.1,"c":[0,0,0,0,0,0],"e":["1201","4202","4203"]},"0000":{"n":"Thetford","k":"azul","x":-19.8,"y":-187.3,"c":[0,0,0,0,0,0],"e":["0202","0203","0204","0206"]},"0201":{"n":"Sleetwater Basin","k":"amarela","x":6.9,"y":-192.6,"c":[0,0,0,0,0,0],"e":["0203","0204","4212","4220"],"p":0,"zt":5},"1000":{"n":"Lymhurst","k":"azul","x":127.5,"y":-313.7,"c":[0,0,0,0,0,0],"e":["1207","1211","1212","1215"]},"0005":{"n":"Camlann","k":"vermelha","x":11.4,"y":-243.0,"c":[0,0,0,0,0,0],"e":["0208","0222","0223","4215"]},"2009":{"n":"Astolat","k":"vermelha","x":28.8,"y":-336.8,"c":[0,0,0,0,0,0],"e":["2201","2205","2208","2221"]},"2000":{"n":"Bridgewatch","k":"azul","x":15.8,"y":-370.8,"c":[0,0,0,0,0,0],"e":["2209","2211","2212","2214"]},"3003":{"n":"Caerleon","k":"caerleon","x":28.2,"y":-288.9,"c":[0,0,0,0,0,0],"e":["1213","2203","3201","4216"]},"3245":{"n":"Runnel Sink","k":"vermelha","x":-12.2,"y":-274.8,"c":[0,0,0,0,0,0],"e":["0208","3202","3205","3221"]},"1007":{"n":"Inis Mon","k":"amarela","x":113.7,"y":-262.2,"c":[0,0,0,0,0,0],"e":["1203","1220","1222","4209"],"p":1,"zt":5},"1246":{"n":"Cedarcopse","k":"azul","x":116.0,"y":-215.3,"c":[0,0,0,0,0,0],"e":["1201","1202","4204"]},"3249":{"n":"Bellever Tor","k":"azul","x":-52.7,"y":-335.1,"c":[0,0,0,0,0,0],"e":["3211","3212","3214","3218"]},"4249":{"n":"Pen Uchaf","k":"azul","x":58.1,"y":-162.1,"c":[88,52,0,0,0,0],"e":["4201","4202","4217"]},"2205":{"n":"Shiftshadow Expanse","k":"vermelha","x":9.3,"y":-328.7,"c":[0,0,0,0,0,0],"e":["2009","2204","2219","3222"]},"1009":{"n":"Forgotten Woods","k":"azul","x":-122.1,"y":-326.1,"c":[0,0,0,0,0,0],"e":["1011"]},"1010":{"n":"Mountain Fort","k":"azul","x":-115.7,"y":-325.4,"c":[0,0,0,0,0,0],"e":["1011"]},"1011":{"n":"The Cove","k":"azul","x":-123.3,"y":-331.2,"c":[0,0,0,0,0,0],"e":["1009","1010"]},"0215":{"n":"Murky Fen","k":"azul","x":-22.2,"y":-144.7,"c":[0,0,0,0,0,0],"e":["0217","4210","4217"]},"0216":{"n":"Fog Fen","k":"azul","x":-67.7,"y":-187.2,"c":[0,0,0,0,0,0],"e":["0205","0209","0220"]},"0217":{"n":"Drownhorse Basin","k":"amarela","x":-1.4,"y":-159.3,"c":[0,0,0,0,0,0],"e":["0204","0215","4217","4220"],"p":0,"zt":5},"0218":{"n":"Slithertail Marsh","k":"amarela","x":-28.9,"y":-225.2,"c":[0,0,0,0,0,0],"e":["0207","0208","0219","0220"],"p":0,"zt":5},"0219":{"n":"Wanderlure Basin","k":"amarela","x":-41.6,"y":-233.0,"c":[0,0,0,0,0,0],"e":["0210","0218","3203","3208"],"p":0,"zt":5},"0220":{"n":"Falsestep Marsh","k":"amarela","x":-53.3,"y":-201.4,"c":[0,0,0,0,0,0],"e":["0206","0210","0216","0218"],"p":0,"zt":5},"0221":{"n":"Darkground Swamp","k":"vermelha","x":5.5,"y":-222.2,"c":[0,0,0,0,0,0],"e":["0203","0222","0223","4212"]},"0222":{"n":"Anklesnag Mire","k":"vermelha","x":25.8,"y":-231.2,"c":[0,0,0,0,0,0],"e":["0005","0211","0221","4222"]},"0223":{"n":"Dusktree Swamp","k":"vermelha","x":-6.6,"y":-229.1,"c":[0,0,0,0,0,0],"e":["0005","0207","0221"]},"1216":{"n":"Flynsdell","k":"azul","x":139.1,"y":-287.4,"c":[0,0,0,0,0,0],"e":["1204","1207","1220"]},"1217":{"n":"Pinecopse","k":"azul","x":104.0,"y":-377.5,"c":[0,0,0,0,0,0],"e":["1221","2206","2213","2216"]},"1218":{"n":"Deeproot Wood","k":"amarela","x":87.9,"y":-317.8,"c":[0,0,0,0,0,0],"e":["1206","1214","2222"],"p":0,"zt":6},"1220":{"n":"Aspenwood","k":"amarela","x":123.5,"y":-274.7,"c":[0,0,0,0,0,0],"e":["1007","1204","1211","1216"],"p":0,"zt":5},"1221":{"n":"Spindlewood","k":"amarela","x":100.5,"y":-350.2,"c":[0,0,0,0,0,0],"e":["1206","1217","2218","2222"],"p":0,"zt":6},"1222":{"n":"Owlsong Glen","k":"vermelha","x":96.1,"y":-266.9,"c":[0,0,0,0,0,0],"e":["1007","1205","1211","4218"]},"1223":{"n":"Nightbloom Forest","k":"vermelha","x":72.1,"y":-276.4,"c":[0,0,0,0,0,0],"e":["1205","1209","4218","4223"]},"2216":{"n":"Dryfield Meadow","k":"azul","x":129.3,"y":-359.9,"c":[0,0,0,0,0,0],"e":["1206","1217","2202","2213"]},"2217":{"n":"Sandgust Cleft","k":"azul","x":64.1,"y":-400.1,"c":[0,0,0,0,0,0],"e":["2206","2207","2213"]},"2218":{"n":"Longshadow Plain","k":"amarela","x":59.9,"y":-365.9,"c":[0,0,0,0,0,0],"e":["1221","2201","2206","2210"],"p":1,"zt":5},"2219":{"n":"Flatriver Trough","k":"amarela","x":2.3,"y":-344.2,"c":[0,0,0,0,0,0],"e":["2205","2208","2220","3217"],"p":1,"zt":5},"2220":{"n":"Redstone Plain","k":"amarela","x":-13.1,"y":-350.2,"c":[0,0,0,0,0,0],"e":["2211","2219","3216","3219"],"p":1,"zt":5},"2221":{"n":"Flimmerair Steppe","k":"vermelha","x":33.3,"y":-309.0,"c":[0,0,0,0,0,0],"e":["1210","2009","2201"]},"2222":{"n":"Goldshimmer Plain","k":"amarela","x":84.6,"y":-337.6,"c":[0,0,0,0,0,0],"e":["1210","1218","1221"],"p":1,"zt":6},"3216":{"n":"Kilmar Tor","k":"azul","x":-24.3,"y":-363.2,"c":[0,0,0,0,0,0],"e":["2220","3211","3213","3218"]},"3217":{"n":"Carns Hill","k":"amarela","x":-19.4,"y":-331.7,"c":[0,0,0,0,0,0],"e":["2219","3219","3220","3222"],"p":1,"zt":6},"3218":{"n":"Brons Hill","k":"amarela","x":-39.7,"y":-356.6,"c":[0,0,0,0,0,0],"e":["3211","3216","3219","3249"],"p":1,"zt":6},"3219":{"n":"Felniks Hill","k":"amarela","x":-31.6,"y":-343.2,"c":[0,0,0,0,0,0],"e":["2220","3212","3217","3218"],"p":1,"zt":6},"3220":{"n":"Adrens Hill","k":"amarela","x":-34.3,"y":-307.4,"c":[0,0,0,0,0,0],"e":["3207","3212","3217","3221"],"p":1,"zt":5},"3221":{"n":"Garrow Fell","k":"vermelha","x":-12.7,"y":-302.5,"c":[0,0,0,0,0,0],"e":["3220","3222","3245"]},"3222":{"n":"Broken Fell","k":"vermelha","x":-9.7,"y":-319.9,"c":[0,0,0,0,0,0],"e":["2205","3217","3221"]},"4217":{"n":"Pen Fenair","k":"azul","x":18.7,"y":-148.6,"c":[0,0,0,0,0,0],"e":["0215","0217","4219","4249"]},"4218":{"n":"Cairn Drain","k":"amarela","x":88.4,"y":-251.8,"c":[0,0,0,0,0,0],"e":["1222","1223","4209"],"p":1,"zt":6},"4219":{"n":"Caulder Fissure","k":"amarela","x":36.7,"y":-166.9,"c":[0,0,0,0,0,0],"e":["4201","4217","4220"],"p":1,"zt":6},"4220":{"n":"Cairn Cloch","k":"amarela","x":18.9,"y":-176.8,"c":[0,0,0,0,0,0],"e":["0201","0217","4205","4219"],"p":1,"zt":6},"4221":{"n":"Creag Dhor","k":"vermelha","x":47.0,"y":-232.2,"c":[0,61,88,52,0,0],"e":["0211","4211","4213"]},"4222":{"n":"Creag Meagir","k":"vermelha","x":42.0,"y":-245.8,"c":[0,0,0,0,0,0],"e":["0222","4215","4223"]},"4223":{"n":"Domhain Chasm","k":"vermelha","x":51.2,"y":-261.7,"c":[0,0,0,0,0,0],"e":["1223","4211","4216","4222"]}},"cities":{"Martlock":"3004","Thetford":"0000","Fort Sterling":"4000","Lymhurst":"1000","Bridgewatch":"2000","Caerleon":"3003"}};
 const CITIES=["Caerleon","Bridgewatch","Fort Sterling","Lymhurst","Martlock","Thetford"];
 const SAFE_CITIES=CITIES.filter(c=>c!=="Caerleon");
-const QTY={4:2,5:3,6:4,7:5,8:5};
+const QTY={3:2,4:2,5:3,6:4,7:5,8:5};
 const $=id=>document.getElementById(id);
-let P={},D={},H={},timer=null,lastSig="";
+let P={},D={},H={},timer=null,lastSig="",timerFired=false,TIER=5;
+try{const t=+localStorage.getItem("tier");if(t>=3&&t<=8)TIER=t;}catch(e){}
 $("rc").innerHTML='<option value="auto">Automática (melhor lucro)</option>'+CITIES.map(c=>`<option>${c}</option>`).join("");
+$("dl").innerHTML='<option value="auto">Automático (maior lucro)</option>'+SAFE_CITIES.map(c=>`<option>${c}</option>`).join("");
 const fmt=n=>Math.round(n).toLocaleString("pt-BR");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function ids(){const o=[];for(let t=3;t<=8;t++)o.push(`T${t}_${KEY}`);for(let t=3;t<=8;t++)o.push(`T${t}_${REF}`);return o;}
+function ids(){const o=[];for(let t=3;t<=8;t++)o.push(`T${t}_${KEY}`);for(let t=2;t<=8;t++)o.push(`T${t}_${REF}`);return o;}
 const base=()=>`https://${$("srv").value}.albion-online-data.com/api/v2/stats`;
 const locs=CITIES.map(encodeURIComponent).join(",");
 async function load(){
@@ -93,20 +115,20 @@ async function load(){
 }
 function price(id,c){const l=P[id]?.[c],h=H[id]?.[c];if(l)return{p:l,est:false,vol:h?h.vol:null};if(h)return{p:h.avg,est:true,vol:h.vol};return null;}
 const sellCities=rc=>CITIES.filter(c=>c!==rc&&!($("noc").checked&&c==="Caerleon"));
-/* ---- plano de refino numa cidade ---- */
+/* ---- plano de refino numa cidade, para todos os tiers (T3 a T8) ---- */
 function plan(rc){
- const ret=rc===BONUS?0.367:0.152,tax=($("prem").checked?0.04:0.08)+0.025,maxT=$("t5").checked?5:8,sc=sellCities(rc),rows=[];let total=0;
- for(let t=4;t<=maxT;t++){
+ const ret=rc===BONUS?0.367:0.152,tax=($("prem").checked?0.04:0.08)+0.025,sc=sellCities(rc),rows={};
+ for(let t=3;t<=8;t++){
   const rpx=price(`T${t}_${KEY}`,rc),ppx=price(`T${t-1}_${REF}`,rc),ref=`T${t}_${REF}`;
-  if(!rpx||!ppx){rows.push({t,miss:true});continue;}
+  if(!rpx||!ppx){rows[t]={t,miss:true};continue;}
   const cost=(QTY[t]*rpx.p+ppx.p)*(1-ret);
   const cells=sc.map(c=>{const x=price(ref,c);if(!x)return{c,none:true};const net=x.p*(1-tax);return{c,x,net,profit:net-cost};});
-  const valid=cells.filter(z=>!z.none).sort((p,q)=>q.profit-p.profit),best=valid[0];
+  const best=cells.filter(z=>!z.none).sort((p,q)=>q.profit-p.profit)[0];
   const perraw=best?(best.net-ppx.p*(1-ret))/(QTY[t]*(1-ret)):null;
-  if(best&&best.profit>0)total+=best.profit;
-  rows.push({t,rpx,ppx,cost,cells,best,perraw});
+  rows[t]={t,rpx,ppx,cost,cells,best,perraw};
  }
- return{rc,ret,sc,rows,total};
+ const sel=rows[TIER];
+ return{rc,ret,sc,rows,sel,profit:sel&&sel.best?sel.best.profit:-Infinity};
 }
 /* ---- grafo, rotas, circuitos ---- */
 const COST={azul:1,amarela:3,vermelha:5,caerleon:8};
@@ -115,11 +137,11 @@ function dijk(a,allowed){const d={[a]:0},prev={},q=[[0,a]];
   for(const v of G.z[u].e){const k=G.z[v].k;if(allowed&&!allowed.includes(k))continue;const nd=dd+COST[k];if(!(v in d)||nd<d[v]){d[v]=nd;prev[v]=u;q.push([nd,v]);}}}
  return{d,prev};}
 function pathTo(prev,a,b){const p=[b];while(p[0]!==a){const u=prev[p[0]];if(u===undefined)return null;p.unshift(u);}return p;}
-function circuit(start,targets,allowed){let cur=start,full=[start],todo=[...targets];
+function circuit(start,targets,allowed){let cur=start,full=[start],todo=[...targets],order=[];
  while(todo.length){const{d,prev}=dijk(cur,allowed);todo=todo.filter(t=>t in d);if(!todo.length)break;
-  todo.sort((a,b)=>d[a]-d[b]);const nx=todo.shift();full=full.concat(pathTo(prev,cur,nx).slice(1));cur=nx;}
+  todo.sort((a,b)=>d[a]-d[b]);const nx=todo.shift();full=full.concat(pathTo(prev,cur,nx).slice(1));order.push(nx);cur=nx;}
  if(cur!==start){const{d,prev}=dijk(cur,allowed);if(start in d)full=full.concat(pathTo(prev,cur,start).slice(1));}
- return full;}
+ return{path:full,order};}
 const SAFE=["azul","amarela"],WITHRED=["azul","amarela","vermelha"];
 const nm=i=>G.z[i].n,nmList=a=>a.map(nm).join(" › ");
 /* ---- mapa ---- */
@@ -128,95 +150,107 @@ const X0=Math.min(...XS),X1=Math.max(...XS),Y0=Math.min(...YS),Y1=Math.max(...YS
 const MP=i=>[(G.z[i].x-X0)/(X1-X0)*(W-40)+20,(G.z[i].y-Y0)/(Y1-Y0)*(Hh-40)+20];
 const COL={azul:"#4a90e2",amarela:"#e5c443",vermelha:"#e5534b",caerleon:"#b06ad8"};
 let EDGES="";{const seen=new Set();for(const i of ZK)for(const j of G.z[i].e){const k=i<j?i+"|"+j:j+"|"+i;if(seen.has(k))continue;seen.add(k);const a=MP(i),b=MP(j);EDGES+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#2a2f37"/>`;}}
-const pl=(ids,col,dash)=>ids.length<2?"":`<polyline points="${ids.map(i=>MP(i).map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="${dash?3:2.5}" ${dash?'stroke-dasharray="7 5"':""} stroke-opacity=".85"/>`;
-function drawMap(home,saferoutes,top,cs,cr,yz,cy){
+/* linha com setas no sentido de percurso; off desloca para a direita de quem anda (separa ida e volta) */
+function arrows(ids,col,off,w){let s="";
+ for(let k=0;k<ids.length-1;k++){const a=MP(ids[k]),b=MP(ids[k+1]),dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+  const x1=a[0]+nx*off,y1=a[1]+ny*off,x2=b[0]+nx*off,y2=b[1]+ny*off,mx=(x1+x2)/2,my=(y1+y2)/2,z=6.5;
+  s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-opacity=".9"/>`+
+   `<polygon points="${(mx+ux*z).toFixed(1)},${(my+uy*z).toFixed(1)} ${(mx-ux*z+nx*z*.8).toFixed(1)},${(my-uy*z+ny*z*.8).toFixed(1)} ${(mx-ux*z-nx*z*.8).toFixed(1)},${(my-uy*z-ny*z*.8).toFixed(1)}" fill="${col}" stroke="#000" stroke-width=".7"/>`;}
+ return s;}
+const flag=(x,y,t,col)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${col}" font-size="13" font-weight="700" stroke="#000" stroke-width="3" paint-order="stroke">${t}</text>`;
+function drawMap(home,deliv,dest,coll,collCol,stops,others){
  let s=`<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:900px;background:#0f1114;border:1px solid #2a2f37;border-radius:8px" role="img" aria-label="Mapa do continente real">${EDGES}`;
- for(const r of saferoutes)s+=pl(r,"#4ade80",false);
  for(const i of ZK){const[x,y]=MP(i);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${COL[G.z[i].k]}" fill-opacity=".8"/>`;}
- s+=pl(cr,"#ff5c5c",true)+pl(cs,"#2dd4ff",true)+pl(cy,"#ffd23f",true);
- for(const c of CITIES){const i=G.cities[c],[x,y]=MP(i),big=c===home;
-  s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${big?10:7}" fill="${big?"#4ade80":"#fff"}" stroke="#000"/><text x="${(x+11).toFixed(1)}" y="${(y-9).toFixed(1)}" fill="#fff" font-size="14" font-weight="700" stroke="#000" stroke-width="3" paint-order="stroke">${c}${big?" (aqui)":""}</text>`;}
- top.forEach((z,n)=>{const[x,y]=MP(z.id);
-  s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="#ff9f1a" stroke-width="3"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffb84d" font-size="11" font-weight="700" text-anchor="middle" stroke="#000" stroke-width="3" paint-order="stroke">${n+1}</text><text x="${(x+16).toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffb84d" font-size="12" stroke="#000" stroke-width="3" paint-order="stroke">${esc(z.n)}</text>`;});
- yz.forEach(z=>{const[x,y]=MP(z.id);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" fill="none" stroke="#ffd23f" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffd23f" font-size="11" font-weight="700" text-anchor="middle" stroke="#000" stroke-width="3" paint-order="stroke">?</text><text x="${(x+15).toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffd23f" font-size="11" stroke="#000" stroke-width="3" paint-order="stroke">${esc(z.n)}</text>`;});
+ for(const z of others){const[x,y]=MP(z.id);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#ff9f1a" fill-opacity=".85"/>`;}
+ if(deliv)s+=arrows(deliv,"#4ade80",-3,3);
+ if(coll&&coll.length>1)s+=arrows(coll,collCol,3,3);
+ for(const c of CITIES){const i=G.cities[c],[x,y]=MP(i),big=c===home,isD=dest===c;
+  s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${big?10:7}" fill="${big?"#4ade80":isD?"#4ade80":"#fff"}" stroke="#000"/>`+flag(x+11,y-9,c+(big?" (base: sai e volta aqui)":isD?" (entregar aqui)":""),"#fff");}
+ stops.forEach((z,n)=>{const[x,y]=MP(z.id);
+  s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="#ff9f1a" stroke-width="3"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffb84d" font-size="12" font-weight="700" text-anchor="middle" stroke="#000" stroke-width="3" paint-order="stroke">${n+1}</text>`+flag(x+16,y+4,esc(z.n),"#ffb84d");});
  return s+"</svg>";}
-/* ---- zonas de coleta ranqueadas pelo valor atual ---- */
+/* ---- zonas de coleta do tier escolhido, ranqueadas pelo valor atual ---- */
+function unitValue(pl_){let bestRaw=0;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const x=price(`T${TIER}_${KEY}`,c);if(x&&x.p>bestRaw)bestRaw=x.p;}
+ const r=pl_.sel;return Math.max(bestRaw,r&&!r.miss&&r.perraw>0?r.perraw:0);}
 function zonesFor(home,pl_){
- const unit={};
- for(let t=3;t<=5;t++){let bestRaw=0;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const x=price(`T${t}_${KEY}`,c);if(x&&x.p>bestRaw)bestRaw=x.p;}
-  const r=pl_.rows.find(z=>z.t===t&&!z.miss);unit[t]=Math.max(bestRaw,r&&r.perraw>0?r.perraw:0);}
- const{d:dAll,prev:pAll}=dijk(home,WITHRED),zs=[];
- for(const id of ZK){if(!(id in dAll)||!(G.z[id].k in {azul:1,amarela:1,vermelha:1}))continue;const c=G.z[id].c;
-  const val=c[0]*unit[3]+c[1]*unit[4]+c[2]*unit[5];if(!val)continue;
-  const pp=pathTo(pAll,home,id);
-  zs.push({id,n:G.z[id].n,k:G.z[id].k,c,val,dist:dAll[id],hops:pp?pp.length-1:0,score:val/(1+dAll[id]*0.15)});}
+ const u=unitValue(pl_),{d:dAll,prev:pAll}=dijk(home,WITHRED),zs=[];
+ for(const id of ZK){if(!(id in dAll)||!(G.z[id].k in {azul:1,amarela:1,vermelha:1}))continue;const q=G.z[id].c[TIER-3];if(!q)continue;
+  const val=q*u;if(!val)continue;const pp=pathTo(pAll,home,id);
+  zs.push({id,n:G.z[id].n,k:G.z[id].k,q,val,dist:dAll[id],hops:pp?pp.length-1:0,score:val/(1+dAll[id]*0.15)});}
  zs.sort((x,y)=>y.score-x.score);
  return{zs,top:zs.slice(0,10)};
 }
 /* ---- cálculo principal ---- */
 function calc(){
- const maxT=$("t5").checked?5:8;
+ document.querySelectorAll(".tn").forEach(e=>e.textContent=TIER);
  let rcSel=$("rc").value,pl_;
- if(rcSel==="auto"){let best=null;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const p=plan(c);if(!best||p.total>best.total||(p.total===best.total&&c===BONUS))best=p;}pl_=best;}
+ if(rcSel==="auto"){let best=null;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const p=plan(c);if(!best||p.profit>best.profit||(p.profit===best.profit&&c===BONUS))best=p;}pl_=best;}
  else pl_=plan(rcSel);
- const rc=pl_.rc,sc=pl_.sc;
+ const rc=pl_.rc,sc=pl_.sc,home=G.cities[rc],sel=pl_.sel;
  $("rcn").textContent=`${rc}${rcSel==="auto"?" (escolhida automaticamente)":""} (retorno de materiais ${(pl_.ret*100).toFixed(1).replace(".",",")}%)`;
- $("hc").textContent=rc;
- /* tabelas de refino */
+ /* botões de tier com o melhor lucro de cada um */
+ $("tiers").innerHTML=[3,4,5,6,7,8].map(t=>{const r=pl_.rows[t],pr=r&&!r.miss&&r.best?r.best.profit:null;
+  return`<button class="chip ${t===TIER?"on":""}" data-t="${t}">T${t}<small>${pr==null?"sem dados":`<span class="${pr>0?"pos":"neg"}">${pr>0?"+":""}${fmt(pr)}</span>`}</small></button>`;}).join("");
+ document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{TIER=+b.dataset.t;try{localStorage.setItem("tier",TIER);}catch(e){}lastSig="";calc();});
+ /* tabelas de refino do tier escolhido */
  let a="",b="",h="<tr><th>Tier</th>"+sc.map(c=>`<th>${c}</th>`).join("")+"</tr>";
- const cityScore={};
- for(const r of pl_.rows){
-  if(r.miss){a+=`<tr><td>T${r.t}</td><td colspan=6 class="m">sem dados de preço do bruto ou do refinado anterior em ${rc}</td></tr>`;b+=`<tr><td>T${r.t}</td><td colspan=${sc.length} class="m">sem custo calculável</td></tr>`;continue;}
-  const{t,rpx,ppx,cost,cells,best,perraw}=r;
-  r.rawBest=rpx;
-  a+=`<tr><td>T${t}</td><td>${rpx.est?"~":""}${fmt(rpx.p)}</td><td>${ppx.est?"~":""}${fmt(ppx.p)}</td><td>${fmt(cost)}</td>`+
+ const cityProfit={};
+ if(!sel||sel.miss){a=`<tr><td>T${TIER}</td><td colspan=6 class="m">sem dados de preço do bruto ou do refinado anterior em ${rc}</td></tr>`;b=`<tr><td>T${TIER}</td><td colspan=${sc.length} class="m">sem custo calculável</td></tr>`;}
+ else{const{rpx,ppx,cost,cells,best,perraw}=sel;
+  a=`<tr><td>T${TIER}</td><td>${rpx.est?"~":""}${fmt(rpx.p)}</td><td>${ppx.est?"~":""}${fmt(ppx.p)}</td><td>${fmt(cost)}</td>`+
    (best?`<td class="${best.profit>0?"g":"r"}">${fmt(best.profit)}<small>${best.c}</small></td><td>${fmt(perraw)}</td><td class="${perraw>rpx.p?"g":"r"}">${rpx.est?"~":""}${fmt(rpx.p)}<small>${((perraw/rpx.p-1)*100).toFixed(0)}% ${perraw>rpx.p?"a mais refinando":"a menos refinando"}</small></td>`:`<td colspan=3 class="m">sem preço de venda</td>`)+"</tr>";
-  b+=`<tr><td>T${t}</td>`+sc.map(c=>{const z=cells.find(e=>e.c===c);if(!z||z.none)return`<td class="m">sem dados</td>`;
-   if(z.profit>cityScore[c]?.v||!(c in cityScore))cityScore[c]={v:z.profit,t};
-   const top=best&&best.c===c;return`<td class="${top?"top":""}"><span class="${z.profit>0?"g":"r"}">${fmt(z.profit)}</span><small>${z.x.est?"~":""}${fmt(z.x.p)}${z.x.vol?" · "+fmt(z.x.vol)+"/dia":""}</small></td>`;}).join("")+"</tr>";
- }
+  b=`<tr><td>T${TIER}</td>`+sc.map(c=>{const z=cells.find(e=>e.c===c);if(!z||z.none)return`<td class="m">sem dados</td>`;cityProfit[c]=z.profit;
+   const top=best&&best.c===c;return`<td class="${top?"top":""}"><span class="${z.profit>0?"g":"r"}">${fmt(z.profit)}</span><small>${z.x.est?"~":""}${fmt(z.x.p)}${z.x.vol?" · "+fmt(z.x.vol)+"/dia":""}</small></td>`;}).join("")+"</tr>";}
  $("t1").innerHTML=a;$("h2").innerHTML=h;$("t2").innerHTML=b;
- /* rotas até as cidades de venda, ordenadas pelo lucro atual */
- const home=G.cities[rc],{d:dS,prev:pS}=dijk(home,SAFE);
- const dests=sc.filter(c=>c!=="Caerleon"&&G.cities[c] in dS).map(c=>{const p=pathTo(pS,home,G.cities[c]);return{c,p,hops:p.length-1,profit:cityScore[c]?.v??null,t:cityScore[c]?.t};})
+ /* rotas de entrega (menor caminho por zonas azuis/amarelas) */
+ const{d:dS,prev:pS}=dijk(home,SAFE);
+ const dests=sc.filter(c=>c!=="Caerleon"&&G.cities[c] in dS).map(c=>{const p=pathTo(pS,home,G.cities[c]);return{c,p,hops:p.length-1,profit:cityProfit[c]??null};})
   .sort((x,y)=>(y.profit??-1e9)-(x.profit??-1e9));
+ const dlSel=$("dl").value,chosen=(dlSel==="auto"?dests[0]:dests.find(x=>x.c===dlSel))||dests[0];
  const bestHop=dests.filter(x=>x.profit!=null&&x.profit>0).sort((x,y)=>y.profit/y.hops-x.profit/x.hops)[0];
- $("rt").innerHTML=dests.map((x,i)=>`<p class="rt"><b>${rc} → ${x.c}</b> (${x.hops} zonas${x.p.some(id=>G.z[id].k==="amarela")?", com zona(s) amarela(s)":", todas azuis/seguras"})`+
-  (x.profit!=null?` · lucro ${fmt(x.profit)} (T${x.t})${i===0&&x.profit>0?" ★ melhor lucro":""}${bestHop&&bestHop.c===x.c?" ✔ melhor lucro por zona":""}`:" · sem preço")+`<br><span class="m">${nmList(x.p)}</span></p>`).join("")||'<p class="m">Sem rota segura calculada.</p>';
+ $("rt").innerHTML=dests.map((x,i)=>`<p class="rt"${chosen&&chosen.c===x.c?' style="border-left:3px solid #4ade80;padding-left:8px"':""}><b>${rc} → ${x.c}</b> (${x.hops} zonas${x.p.some(id=>G.z[id].k==="amarela")?", com zona(s) amarela(s)":", todas azuis/seguras"})`+
+  (x.profit!=null?` · lucro ${fmt(x.profit)}${i===0&&x.profit>0?" ★ melhor lucro":""}${bestHop&&bestHop.c===x.c?" ✔ melhor lucro por zona":""}`:" · sem preço")+(chosen&&chosen.c===x.c?" · <b>mostrada no mapa</b>":"")+`<br><span class="m">${nmList(x.p)}</span></p>`).join("")||'<p class="m">Sem rota segura calculada.</p>';
+ /* ranking de zonas e rotas de coleta */
  const{top}=zonesFor(home,pl_);
- $("tg").innerHTML=top.map((z,i)=>`<tr><td>${i+1}</td><td>${esc(z.n)}</td><td class="k-${z.k}">${z.k}</td><td>${z.hops}</td><td>${z.c[0]}</td><td>${z.c[1]}</td><td>${z.c[2]}</td><td>${fmt(z.val)}</td></tr>`).join("")||`<tr><td colspan=8 class="m">Sem preços suficientes para valorar as zonas.</td></tr>`;
- const safeT=top.filter(z=>SAFE.includes(z.k)&&z.dist<=9).slice(0,4).map(z=>z.id),redT=top.filter(z=>z.dist<=10).slice(0,3).map(z=>z.id);
- const cs=safeT.length?circuit(home,safeT,SAFE):[home],cr=redT.length?circuit(home,redT,WITHRED):[home];
- $("circ").innerHTML=`<p><b>Só zonas seguras</b> (${cs.length-1} saltos, ${safeT.length} zona(s) de coleta, volta à cidade):<br><span class="m">${nmList(cs)}</span></p><p><b>Incluindo zonas vermelhas</b> (${cr.length-1} saltos, ${redT.length} zona(s)):<br><span class="m">${nmList(cr)}</span></p>`;
-
- /* melhor base para se estabelecer, pelos bônus e pelos preços atuais */
- const bases=SAFE_CITIES.map(c=>{const p=plan(c),zz=zonesFor(G.cities[c],p),bs=zz.zs.filter(z=>SAFE.includes(z.k))[0];return{c,p,bs,bonus:c===BONUS};})
-  .sort((x,y)=>(y.p.total-x.p.total)||(y.bonus-x.bonus));
- const anyProfit=bases[0].p.total>0,bb=anyProfit?bases[0]:bases.find(x=>x.bonus);
- $("base").innerHTML=`<h2>Melhor base para ${esc("Minério".toLowerCase())}: ${bb.c}${bb.bonus?" (cidade com bônus de refino)":""}</h2>`+
-  `<div>${bb.bonus?`${bb.c} tem o bônus de refino de ${esc("Barras".toLowerCase())}: devolve 36,7% dos materiais contra 15,2% nas outras cidades. `:`${bb.c} não tem o bônus (15,2% de retorno), mas é onde o lucro de refinar está maior agora. A cidade com bônus é ${BONUS}. `}`+
-  (anyProfit?`Lucro somado de refinar aqui (melhor venda de cada tier): <b class="g">${fmt(bb.p.total)}</b>. `:`Nenhuma cidade dá lucro positivo de refino com os preços atuais; mantive a cidade com bônus. `)+
-  (bb.bs?`Zona segura de coleta mais vantajosa a partir dela: <b>${esc(bb.bs.n)}</b> (${bb.bs.hops} saltos).`:"Sem zona segura de coleta com dados.")+`</div>`+
-  `<table><thead><tr><th>Cidade</th><th>Retorno de materiais</th><th>Lucro somado de refinar</th><th>Melhor zona segura de coleta</th></tr></thead><tbody>`+
-  bases.map((x,i)=>`<tr class="${x.c===bb.c?"top":""}"><td>${i===0&&anyProfit?"★ ":""}${x.c}${x.bonus?" (bônus)":""}</td><td>${x.bonus?"36,7%":"15,2%"}</td><td class="${x.p.total>0?"g":"m"}">${x.p.total>0?fmt(x.p.total):"sem lucro / sem dados"}</td><td>${x.bs?esc(x.bs.n)+" ("+x.bs.hops+" saltos)":"—"}</td></tr>`).join("")+`</tbody></table>`;
-
+ const safeAll=top.filter(z=>SAFE.includes(z.k));
+ let safeT=safeAll.filter(z=>z.dist<=9).slice(0,4).map(z=>z.id),redT=top.filter(z=>z.dist<=10).slice(0,3).map(z=>z.id);
+ if(!safeT.length&&safeAll.length)safeT=[safeAll[0].id]; /* só há zona distante: vai mesmo assim, mas só nela */
+ if(!redT.length&&top.length)redT=[top[0].id];
+ const cs=safeT.length?circuit(home,safeT,SAFE):{path:[home],order:[]},cv=redT.length?circuit(home,redT,WITHRED):{path:[home],order:[]};
  /* zonas amarelas: sem contagem no arquivo, estimadas pelo bioma e pelo tier da zona */
- const{d:dY,prev:pY}=dijk(home,SAFE),yzs=ZK.filter(i=>G.z[i].k==="amarela"&&G.z[i].p>0&&i in dY)
+ const{d:dY,prev:pY}=dijk(home,SAFE),yzs=ZK.filter(i=>G.z[i].k==="amarela"&&G.z[i].p>0&&G.z[i].zt>=TIER&&i in dY)
   .map(i=>({id:i,n:G.z[i].n,p:G.z[i].p,zt:G.z[i].zt,dist:dY[i],hops:pathTo(pY,home,i).length-1}))
   .sort((x,y)=>(y.p-x.p)||(x.dist-y.dist)).slice(0,8);
- $("ty").innerHTML=yzs.map((z,i)=>`<tr><td>${i+1}</td><td>${esc(z.n)}</td><td>${z.hops}</td><td>${z.p===2?"provável":"possível"}</td><td>T${z.zt}</td></tr>`).join("")||`<tr><td colspan=5 class="m">Nenhuma zona amarela alcançável por zonas seguras com chance de ter este recurso.</td></tr>`;
- const yT=yzs.filter(z=>z.p===2).slice(0,3).map(z=>z.id),cy=yT.length?circuit(home,yT,SAFE):[home];
- $("cy").innerHTML=yT.length?`<p><b>Rota passando pelas 3 zonas amarelas mais prováveis</b> (${cy.length-1} saltos, só zonas azuis e amarelas):<br><span class="m">${nmList(cy)}</span></p>`:"";
- $("map").innerHTML=drawMap(rc,dests.map(x=>x.p),top,cs,cr,yzs,cy);
+ $("ty").innerHTML=yzs.map((z,i)=>`<tr><td>${i+1}</td><td>${esc(z.n)}</td><td>${z.hops}</td><td>${z.p===2?"provável":"possível"}</td><td>T${z.zt}</td></tr>`).join("")||`<tr><td colspan=5 class="m">Nenhuma zona amarela alcançável por zonas seguras, com tier de zona suficiente e chance de ter este recurso.</td></tr>`;
+ const yT=yzs.filter(z=>z.p===2).slice(0,3).map(z=>z.id),ca=yT.length?circuit(home,yT,SAFE):{path:[home],order:[]};
+ const R={seg:{c:cs,col:"#2dd4ff",name:"Só zonas seguras"},verm:{c:cv,col:"#ff5c5c",name:"Com zonas vermelhas"},amar:{c:ca,col:"#ffd23f",name:"Zonas amarelas prováveis"}};
+ const pick=R[$("cr").value]||R.seg,stopIds=pick.c.order;
+ const stopObj=stopIds.map(id=>top.find(z=>z.id===id)||yzs.find(z=>z.id===id)||{id,n:G.z[id].n});
+ $("tg").innerHTML=top.map((z,i)=>{const st=stopIds.indexOf(z.id);return`<tr><td>${i+1}</td><td>${esc(z.n)}</td><td class="k-${z.k}">${z.k}</td><td>${z.hops}</td><td>${z.q}</td><td>${fmt(z.val)}</td><td>${st>=0?"<b>"+(st+1)+"</b>":"—"}</td></tr>`;}).join("")||`<tr><td colspan=7 class="m">Sem zona com T${TIER} nos dados (ou sem preço) para este recurso.</td></tr>`;
+ const steps=(r,label)=>{const o=r.c.order;if(!o.length)return`<div class="step"><b>${label}:</b> <span class="m">sem zona para este tier.</span></div>`;
+  return`<div class="step"><b>${label}</b> (${r.c.path.length-1} saltos): `+o.map((id,i)=>`<b class="n">${i+1}</b>${esc(nm(id))}`).join(" → ")+` → volta a <b>${rc}</b><br><span class="m">${nmList(r.c.path)}</span></div>`;};
+ $("steps").innerHTML=`<div class="step" style="border-left:3px solid #4ade80"><b>Entrega:</b> depois de refinar em <b>${rc}</b>, siga a seta verde até <b>${chosen?chosen.c:"—"}</b>${chosen?` (${chosen.hops} zonas): <span class="m">${nmList(chosen.p)}</span>`:""}</div>`+
+  steps(R.seg,"Coleta só por zonas seguras")+steps(R.verm,"Coleta incluindo zonas vermelhas")+steps(R.amar,"Coleta nas zonas amarelas prováveis");
+ const others=top.filter(z=>!stopIds.includes(z.id));
+ $("map").innerHTML=drawMap(rc,chosen?chosen.p:null,chosen?chosen.c:null,pick.c.path,pick.col,stopObj,others);
+ /* melhor base para se estabelecer */
+ const bases=SAFE_CITIES.map(c=>{const p=plan(c),zz=zonesFor(G.cities[c],p),bs=zz.zs.filter(z=>SAFE.includes(z.k))[0];return{c,p,bs,bonus:c===BONUS};})
+  .sort((x,y)=>(y.p.profit-x.p.profit)||(y.bonus-x.bonus));
+ const anyProfit=bases[0].p.profit>0,bb=anyProfit?bases[0]:bases.find(x=>x.bonus);
+ $("base").innerHTML=`<h2>Melhor base para ${esc("Minério".toLowerCase())} T${TIER}: ${bb.c}${bb.bonus?" (cidade com bônus de refino)":""}</h2>`+
+  `<div>${bb.bonus?`${bb.c} tem o bônus de refino de ${esc("Barras".toLowerCase())}: devolve 36,7% dos materiais contra 15,2% nas outras cidades. `:`${bb.c} não tem o bônus (15,2% de retorno), mas é onde o lucro de refinar T${TIER} está maior agora. A cidade com bônus é ${BONUS}. `}`+
+  (anyProfit?`Lucro por refino de T${TIER} aqui (melhor venda): <b class="g">${fmt(bb.p.profit)}</b>. `:`Nenhuma cidade dá lucro positivo de refino de T${TIER} com os preços atuais; mantive a cidade com bônus. `)+
+  (bb.bs?`Zona segura de coleta de T${TIER} mais vantajosa a partir dela: <b>${esc(bb.bs.n)}</b> (${bb.bs.hops} saltos).`:`Sem zona segura de coleta de T${TIER} com dados.`)+`</div>`+
+  `<table><thead><tr><th>Cidade</th><th>Retorno de materiais</th><th>Lucro por refino de T${TIER}</th><th>Melhor zona segura de coleta</th></tr></thead><tbody>`+
+  bases.map((x,i)=>`<tr class="${x.c===bb.c?"top":""}"><td>${i===0&&anyProfit?"★ ":""}${x.c}${x.bonus?" (bônus)":""}</td><td>${x.bonus?"36,7%":"15,2%"}</td><td class="${x.p.profit>0?"g":"m"}">${x.p.profit>-Infinity?fmt(x.p.profit):"sem dados"}</td><td>${x.bs?esc(x.bs.n)+" ("+x.bs.hops+" saltos)":"—"}</td></tr>`).join("")+`</tbody></table>`;
  /* aviso quando o melhor mudou depois de atualizar preços */
- const sig=`${rc}|${dests[0]?.c}|${top[0]?.n}`;
+ const sig=`${TIER}|${rc}|${dests[0]?.c}|${top[0]?.n}`;
  if(lastSig&&sig!==lastSig&&timerFired){const al=$("alert");al.style.display="block";al.textContent=`Os preços mudaram o resultado: melhor destino agora ${dests[0]?.c??"—"}, melhor zona de coleta ${top[0]?.n??"—"}.`;}
  lastSig=sig;timerFired=false;
 }
-let timerFired=false;
 function setTimer(){clearInterval(timer);if($("auto").checked)timer=setInterval(()=>{timerFired=true;load();},5*60*1000);}
 $("go").onclick=()=>{$("alert").style.display="none";load();};
-["rc","prem","noc","t5"].forEach(i=>$(i).onchange=()=>{lastSig="";calc();});
+["rc","dl","cr","prem","noc"].forEach(i=>$(i).onchange=()=>{lastSig="";calc();});
 $("auto").onchange=setTimer;
 setTimer();load();
 </script></body></html>

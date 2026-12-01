@@ -28,7 +28,7 @@ RESOURCES = [
 # IDs de cluster (do world.json) das cidades
 CITIES = {"Martlock": "3004", "Thetford": "0000", "Fort Sterling": "4000",
           "Lymhurst": "1000", "Bridgewatch": "2000", "Caerleon": "3003"}
-TIERS = (3, 4, 5)
+TIERS = (3, 4, 5, 6, 7, 8)
 
 
 def load_world():
@@ -58,7 +58,7 @@ def kind(c):
 
 
 def counts(c, res):
-    """Quantidade do recurso por tier (T3..T5). Pele vem de animais (1 por animal)."""
+    """Quantidade do recurso por tier (T3..T8). Pele vem de animais (1 por animal)."""
     cnt = {t: 0 for t in TIERS}
     if res == "HIDE":
         for m in lst((c.get("mobcounts") or {}).get("mob")):

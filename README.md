@@ -6,7 +6,9 @@ Não é afiliado à Sandbox Interactive nem ao Albion Online. Projeto de fã, fe
 
 ## O que ele faz
 
-No topo de cada página fica a **melhor base** para se estabelecer com aquele recurso, pelos bônus de refino de cada cidade e pelos preços atuais. Tudo é **recalculado no navegador** quando os preços mudam (botão ou atualização automática a cada 5 minutos): lucro, melhor cidade de venda, rotas, ranking das zonas de coleta e mapa. Se o resultado mudar numa atualização automática, aparece um aviso.
+No topo de cada página ficam os **botões de tier (T3 a T8)**, cada um com o melhor lucro por refino do momento, e logo abaixo a **melhor base** para se estabelecer com aquele recurso, pelos bônus de refino de cada cidade e pelos preços atuais. Tudo é **recalculado no navegador** quando os preços mudam (botão ou atualização automática a cada 5 minutos): lucro, melhor cidade de venda, rotas, ranking das zonas de coleta e mapa. Se o resultado mudar numa atualização automática, aparece um aviso.
+
+Ao trocar o tier, **tudo se refaz para ele**: lucro, zonas de coleta, rotas, mapa e melhor base. O último tier escolhido fica salvo no navegador.
 
 Há uma página por recurso (`docs/couro.html`, `barras.html`, `tabuas.html`, `tecido.html`, `pedra.html`). Cada uma mostra:
 
@@ -16,6 +18,7 @@ Há uma página por recurso (`docs/couro.html`, `barras.html`, `tabuas.html`, `t
 - **Rotas seguras:** caminho, zona por zona, da cidade de refino até cada cidade de venda, usando só zonas azuis (seguras) e amarelas, sem vermelhas ou pretas.
 - **Mapa e zonas de coleta:** mapa do continente real com as rotas e as 10 melhores zonas de coleta, circuladas e numeradas. O ranking usa o **valor atual dos preços** (quantidade de recurso na zona x valor da unidade, vender bruto ou refinar) e desconta a distância. Se os preços mudarem, a ordem muda.
 - **Zonas amarelas prováveis:** o arquivo do jogo não lista recurso nas zonas amarelas (que são de tier 5 ou 6). Elas aparecem à parte, com a chance estimada pelo **bioma** (provável ou possível, conforme os recursos que as zonas desse bioma costumam ter no arquivo) e pelo tier da zona, sem quantidade. É uma estimativa, não um dado confirmado.
+- **Setas no mapa:** setas verdes mostram a **entrega** (da cidade de refino até a cidade de venda, escolhida automaticamente pelo maior lucro ou fixa no seletor "Entregar em"). Setas azul-claro, vermelhas ou amarelas mostram a **coleta** (conforme o seletor "Rota de coleta no mapa"), passando pelas paradas numeradas e voltando à cidade. Ida e volta no mesmo caminho aparecem lado a lado. Embaixo do mapa há a lista passo a passo.
 - **Rotas de coleta:** um circuito saindo da cidade e voltando, só por zonas seguras, e outro que inclui zonas vermelhas. É um percurso simples (sempre o próximo alvo mais perto), não o ótimo.
 
 Controles: servidor (América, Europa, Ásia), cidade de refino (por padrão **Automática**, que escolhe a cidade de maior lucro; ou uma cidade fixa), premium, ignorar Caerleon e "só até T5".
