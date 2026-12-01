@@ -3,9 +3,8 @@
 <title>__NAME__ - Albion</title>
 <style>
 body{font-family:system-ui,sans-serif;background:#14161a;color:#e6e6e6;margin:0;padding:20px;max-width:1200px}
-h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 6px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 6px}
 .nav{margin:6px 0 14px;font-size:14px}.nav a{color:#7fb0ff;margin-right:12px;text-decoration:none}.nav a.on{color:#fff;font-weight:700}
-.sub{color:#999;font-size:13px;margin-bottom:10px}
 .bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:14px}
 select,button{background:#23272e;color:#e6e6e6;border:1px solid #3a404a;border-radius:6px;padding:7px 10px;font-size:14px}
 button{cursor:pointer;background:#2d6cdf;border-color:#2d6cdf}
@@ -14,42 +13,64 @@ th,td{padding:8px 9px;border-bottom:1px solid #2a2f37;text-align:right;white-spa
 th:first-child,td:first-child{text-align:left}th{background:#1b1e24}
 small{color:#8a8f98;display:block;font-size:11.5px}
 .g{color:#4ade80;font-weight:600}.r{color:#f87171}.m{color:#888}.top{background:#18301f}
-#msg{margin:8px 0;color:#bbb}.note{color:#999;font-size:12.5px;margin-top:14px;line-height:1.55}
+#msg{margin:8px 0;color:#bbb}#alert{margin:8px 0;padding:9px 12px;border-radius:8px;background:#102a44;border:1px solid #2d6cdf;color:#cfe3ff;display:none;font-size:14px}
+.note{color:#999;font-size:12.5px;margin-top:14px;line-height:1.55}
 .warn{background:#2a2312;border:1px solid #5a4a1a;border-radius:8px;padding:10px 12px;font-size:13px;color:#e9d9a6;margin-top:16px;line-height:1.5}
+.k-azul{color:#4a90e2}.k-amarela{color:#e5c443}.k-vermelha{color:#e5534b}
+p.rt{margin:6px 0}
+#base{background:#122219;border:1px solid #1f5a36;border-radius:10px;padding:12px 14px;margin:6px 0 14px;font-size:14px;line-height:1.5}
+#base h2{margin:0 0 6px;font-size:16px;color:#7ee2a5}
+#base table{margin-top:8px;font-size:13px}
 </style></head><body>
 <h1>__NAME__ (__RAWNAME__ e __REFNAME__)</h1>
 <div class="nav">__NAV__</div>
+<div id="base"></div>
 <div class="bar">
  <label>Servidor <select id="srv"><option value="west">América (West)</option><option value="europe">Europa</option><option value="east">Ásia (East)</option></select></label>
  <label>Cidade de refino <select id="rc"></select></label>
  <label><input type="checkbox" id="prem" checked> Premium</label>
  <label><input type="checkbox" id="noc" checked> Ignorar Caerleon</label>
  <label><input type="checkbox" id="t5" checked> Só até T5</label>
+ <label><input type="checkbox" id="auto" checked> Atualizar a cada 5 min</label>
  <button id="go">Buscar preços</button>
 </div>
-<div id="msg"></div>
+<div id="msg"></div><div id="alert"></div>
+
 <h2>Refinar em <span id="rcn"></span></h2>
 <table><thead><tr><th>Tier</th><th>__RAWNAME__ (bruto)</th><th>__REFNAME__ do tier anterior</th><th>Custo por refino</th><th>Melhor lucro</th><th>Vale por unidade bruta</th><th>Vender bruto aqui</th></tr></thead><tbody id="t1"></tbody></table>
+
 <h2>Lucro por refino, por cidade de venda</h2>
 <table><thead id="h2"></thead><tbody id="t2"></tbody></table>
-__GATHER__<h2>Rotas seguras (sem zona vermelha ou preta)</h2><div id="rt"></div><div class="warn">Rotas calculadas com os dados oficiais das zonas do jogo (ao-bin-dumps). Não contam portais, estradas de Avalon, zonas com mudança de tipo recente nem a sua rota exata a cavalo. Zonas amarelas permitem PvP; confira no jogo o que se perde ao morrer nelas. Confira no mapa do jogo antes de viajar.</div>
+
+<h2>Rotas seguras até cada cidade de venda</h2>
+<div id="rt"></div>
+
+<h2>Onde coletar (ranking pelo valor atual dos preços)</h2>
+<div id="map"></div>
+<div class="m" style="font-size:12px;margin:6px 0">Pontos: <span class="k-azul">azul (segura)</span> · <span class="k-amarela">amarela</span> · <span class="k-vermelha">vermelha (perigosa)</span> · <span style="color:#b06ad8">Caerleon</span>. Linha verde: rota segura da cidade de refino. <b style="color:#ff9f1a">Círculo laranja numerado</b>: melhores zonas de coleta agora. <span style="color:#2dd4ff">Tracejado azul-claro</span>: rota de coleta só por zonas seguras. <span style="color:#ff5c5c">Tracejado vermelho</span>: rota que inclui zonas vermelhas.</div>
+<table><thead><tr><th>#</th><th>Zona</th><th>Tipo</th><th>Saltos</th><th>T3</th><th>T4</th><th>T5</th><th>Valor estimado (prata)</th></tr></thead><tbody id="tg"></tbody></table>
+<h2>Rotas de coleta saindo de <span id="hc"></span></h2>
+<div id="circ"></div>
+
+<div class="warn">Contagem de recurso por zona vem dos dados oficiais do jogo (nós de recurso; animais para pele, considerando 1 unidade por animal, o que é uma estimativa). Nesses dados T4 e T5 aparecem só em poucas zonas azuis (T4) e em zonas vermelhas, e não foi possível confirmar onde há T4/T5 nas zonas amarelas, então a lista pode estar incompleta. Zona vermelha: se morrer, você perde o equipamento. Zonas amarelas permitem PvP; confira no jogo o que se perde ao morrer nelas. As rotas não contam portais nem estradas de Avalon. Confira no mapa do jogo.</div>
 <div class="note">
+Tudo nesta página é recalculado quando os preços mudam (botão ou atualização automática): lucro, melhor cidade de venda, rotas e ranking das zonas de coleta. "Valor estimado" de uma zona = soma, para cada tier, de (quantidade de recurso x valor da unidade), onde o valor da unidade é o maior entre vender o bruto e refinar (já descontando o refinado anterior). A ordem do ranking desconta a distância.<br>
 Lucro = receita líquida (preço de venda menos 4% ou 8% de imposto e 2,5% de ordem) menos o custo de refinar. Retorno de materiais: 36,7% na cidade com bônus (__BONUS__) e 15,2% nas outras, sem foco. Receitas: 2, 3, 4, 5 e 5 brutos para T4 a T8, mais 1 refinado do tier anterior. Não conta a taxa da estação.
-"~" marca estimativa pela média do histórico dos últimos dias. Abaixo de cada preço: o volume médio vendido por dia. Preços de ordens atuais têm prioridade sobre o histórico.
+"~" marca estimativa pela média do histórico dos últimos dias. Abaixo de cada preço: volume médio vendido por dia. Preços de ordens atuais têm prioridade sobre o histórico.
+"Cidade de refino: Automática" escolhe a cidade que dá o maior lucro somado dos tiers mostrados.
 </div>
 <script>
 const KEY="__KEY__",REF="__REF__",BONUS="__BONUS__";
+const G=__GRAPH__;
 const CITIES=["Caerleon","Bridgewatch","Fort Sterling","Lymhurst","Martlock","Thetford"];
-__ROUTES_JS__
-function routes(rc,sc){const el=$("rt");let h="";
- for(const c of sc){const r=ROUTES[rc]?.[c];if(!r)continue;h+=`<p><b>${rc} → ${c}</b> (${r.z.length-1} zonas${r.y?`, ${r.y} amarela(s)`:", todas azuis/seguras"}):<br><span class="m">${r.z.join(" › ")}</span></p>`;}
- el.innerHTML=h||'<p class="m">Sem rota calculada para essa seleção.</p>';}
+const SAFE_CITIES=CITIES.filter(c=>c!=="Caerleon");
 const QTY={4:2,5:3,6:4,7:5,8:5};
 const $=id=>document.getElementById(id);
-let P={},D={},H={};
-$("rc").innerHTML=CITIES.map(c=>`<option ${c===BONUS?"selected":""}>${c}</option>`).join("");
+let P={},D={},H={},timer=null,lastSig="";
+$("rc").innerHTML='<option value="auto">Automática (melhor lucro)</option>'+CITIES.map(c=>`<option>${c}</option>`).join("");
 const fmt=n=>Math.round(n).toLocaleString("pt-BR");
-function ids(){const o=[];for(let t=4;t<=8;t++)o.push(`T${t}_${KEY}`);for(let t=3;t<=8;t++)o.push(`T${t}_${REF}`);return o;}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function ids(){const o=[];for(let t=3;t<=8;t++)o.push(`T${t}_${KEY}`);for(let t=3;t<=8;t++)o.push(`T${t}_${REF}`);return o;}
 const base=()=>`https://${$("srv").value}.albion-online-data.com/api/v2/stats`;
 const locs=CITIES.map(encodeURIComponent).join(",");
 async function load(){
@@ -63,30 +84,127 @@ async function load(){
    const hr=await fetch(`${base()}/history/${ids().join(",")}?locations=${locs}&time-scale=24&qualities=1&date=${f(new Date(Date.now()-10*864e5))}&end_date=${f(new Date())}`);
    if(hr.ok){ok=true;for(const e of await hr.json()){const a=e.data.slice(-5);const n=a.reduce((x,y)=>x+y.item_count,0);if(!n)continue;
     (H[e.item_id]??={})[e.location]={avg:a.reduce((x,y)=>x+y.avg_price*y.item_count,0)/n,vol:n/a.length};}}}catch(e){}
-  $("msg").textContent=ok?"Preços e histórico carregados.":"Preços carregados (histórico indisponível agora).";
+  $("msg").textContent=(ok?"Preços e histórico carregados":"Preços carregados (histórico indisponível agora)")+" às "+new Date().toLocaleTimeString("pt-BR")+".";
   calc();
  }catch(e){$("msg").textContent=e.message;}
 }
 function price(id,c){const l=P[id]?.[c],h=H[id]?.[c];if(l)return{p:l,est:false,vol:h?h.vol:null};if(h)return{p:h.avg,est:true,vol:h.vol};return null;}
-function sellCities(rc){return CITIES.filter(c=>c!==rc&&!($("noc").checked&&c==="Caerleon"));}
-function calc(){
- const rc=$("rc").value,ret=rc===BONUS?0.367:0.152,tax=($("prem").checked?0.04:0.08)+0.025,maxT=$("t5").checked?5:8,sc=sellCities(rc);
- $("rcn").textContent=`${rc} (retorno de materiais ${(ret*100).toFixed(1).replace(".",",")}%)`;
- let h="<tr><th>Tier</th>"+sc.map(c=>`<th>${c}</th>`).join("")+"</tr>",a="",b="";
+const sellCities=rc=>CITIES.filter(c=>c!==rc&&!($("noc").checked&&c==="Caerleon"));
+/* ---- plano de refino numa cidade ---- */
+function plan(rc){
+ const ret=rc===BONUS?0.367:0.152,tax=($("prem").checked?0.04:0.08)+0.025,maxT=$("t5").checked?5:8,sc=sellCities(rc),rows=[];let total=0;
  for(let t=4;t<=maxT;t++){
   const rpx=price(`T${t}_${KEY}`,rc),ppx=price(`T${t-1}_${REF}`,rc),ref=`T${t}_${REF}`;
-  if(!rpx||!ppx){a+=`<tr><td>T${t}</td><td colspan=6 class="m">sem dados de preço do bruto ou do refinado anterior em ${rc}</td></tr>`;b+=`<tr><td>T${t}</td><td colspan=${sc.length} class="m">sem custo calculável</td></tr>`;continue;}
+  if(!rpx||!ppx){rows.push({t,miss:true});continue;}
   const cost=(QTY[t]*rpx.p+ppx.p)*(1-ret);
-  const cells=sc.map(c=>{const x=price(ref,c);if(!x)return null;const net=x.p*(1-tax);return{c,x,net,profit:net-cost};});
-  const valid=cells.filter(Boolean),bestc=valid.sort((p,q)=>q.profit-p.profit)[0];
-  const perraw=bestc?(bestc.net-ppx.p*(1-ret))/(QTY[t]*(1-ret)):null;
-  const rawBest=price(`T${t}_${KEY}`,rc);
-  a+=`<tr><td>T${t}</td><td>${rpx.est?"~":""}${fmt(rpx.p)}</td><td>${ppx.est?"~":""}${fmt(ppx.p)}</td><td>${fmt(cost)}</td>`+
-   (bestc?`<td class="${bestc.profit>0?"g":"r"}">${fmt(bestc.profit)}<small>${bestc.c}</small></td><td>${fmt(perraw)}</td><td class="${perraw>rawBest.p?"g":"r"}">${rawBest.est?"~":""}${fmt(rawBest.p)}<small>${((perraw/rawBest.p-1)*100).toFixed(0)}% ${perraw>rawBest.p?"a mais refinando":"a menos refinando"}</small></td>`:`<td colspan=3 class="m">sem preço de venda</td>`)+"</tr>";
-  b+=`<tr><td>T${t}</td>`+sc.map(c=>{const z=cells.find(e=>e&&e.c===c);if(!z)return`<td class="m">sem dados</td>`;
-   const top=bestc&&bestc.c===c;return`<td class="${top?"top ":""}"><span class="${z.profit>0?"g":"r"}">${fmt(z.profit)}</span><small>${z.x.est?"~":""}${fmt(z.x.p)}${z.x.vol?" · "+fmt(z.x.vol)+"/dia":""}</small></td>`;}).join("")+"</tr>";
+  const cells=sc.map(c=>{const x=price(ref,c);if(!x)return{c,none:true};const net=x.p*(1-tax);return{c,x,net,profit:net-cost};});
+  const valid=cells.filter(z=>!z.none).sort((p,q)=>q.profit-p.profit),best=valid[0];
+  const perraw=best?(best.net-ppx.p*(1-ret))/(QTY[t]*(1-ret)):null;
+  if(best&&best.profit>0)total+=best.profit;
+  rows.push({t,rpx,ppx,cost,cells,best,perraw});
  }
- routes(rc,sc);$("t1").innerHTML=a;$("h2").innerHTML=h;$("t2").innerHTML=b;
+ return{rc,ret,sc,rows,total};
 }
-$("go").onclick=load;["rc","prem","noc","t5"].forEach(i=>$(i).onchange=calc);load();
+/* ---- grafo, rotas, circuitos ---- */
+const COST={azul:1,amarela:3,vermelha:5,caerleon:8};
+function dijk(a,allowed){const d={[a]:0},prev={},q=[[0,a]];
+ while(q.length){q.sort((x,y)=>x[0]-y[0]);const[dd,u]=q.shift();if(dd>d[u])continue;
+  for(const v of G.z[u].e){const k=G.z[v].k;if(allowed&&!allowed.includes(k))continue;const nd=dd+COST[k];if(!(v in d)||nd<d[v]){d[v]=nd;prev[v]=u;q.push([nd,v]);}}}
+ return{d,prev};}
+function pathTo(prev,a,b){const p=[b];while(p[0]!==a){const u=prev[p[0]];if(u===undefined)return null;p.unshift(u);}return p;}
+function circuit(start,targets,allowed){let cur=start,full=[start],todo=[...targets];
+ while(todo.length){const{d,prev}=dijk(cur,allowed);todo=todo.filter(t=>t in d);if(!todo.length)break;
+  todo.sort((a,b)=>d[a]-d[b]);const nx=todo.shift();full=full.concat(pathTo(prev,cur,nx).slice(1));cur=nx;}
+ if(cur!==start){const{d,prev}=dijk(cur,allowed);if(start in d)full=full.concat(pathTo(prev,cur,start).slice(1));}
+ return full;}
+const SAFE=["azul","amarela"],WITHRED=["azul","amarela","vermelha"];
+const nm=i=>G.z[i].n,nmList=a=>a.map(nm).join(" › ");
+/* ---- mapa ---- */
+const ZK=Object.keys(G.z),XS=ZK.map(i=>G.z[i].x),YS=ZK.map(i=>G.z[i].y);
+const X0=Math.min(...XS),X1=Math.max(...XS),Y0=Math.min(...YS),Y1=Math.max(...YS),W=900,Hh=Math.round(W*(Y1-Y0)/(X1-X0));
+const MP=i=>[(G.z[i].x-X0)/(X1-X0)*(W-40)+20,(G.z[i].y-Y0)/(Y1-Y0)*(Hh-40)+20];
+const COL={azul:"#4a90e2",amarela:"#e5c443",vermelha:"#e5534b",caerleon:"#b06ad8"};
+let EDGES="";{const seen=new Set();for(const i of ZK)for(const j of G.z[i].e){const k=i<j?i+"|"+j:j+"|"+i;if(seen.has(k))continue;seen.add(k);const a=MP(i),b=MP(j);EDGES+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#2a2f37"/>`;}}
+const pl=(ids,col,dash)=>ids.length<2?"":`<polyline points="${ids.map(i=>MP(i).map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="${dash?3:2.5}" ${dash?'stroke-dasharray="7 5"':""} stroke-opacity=".85"/>`;
+function drawMap(home,saferoutes,top,cs,cr){
+ let s=`<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:900px;background:#0f1114;border:1px solid #2a2f37;border-radius:8px" role="img" aria-label="Mapa do continente real">${EDGES}`;
+ for(const r of saferoutes)s+=pl(r,"#4ade80",false);
+ for(const i of ZK){const[x,y]=MP(i);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${COL[G.z[i].k]}" fill-opacity=".8"/>`;}
+ s+=pl(cr,"#ff5c5c",true)+pl(cs,"#2dd4ff",true);
+ for(const c of CITIES){const i=G.cities[c],[x,y]=MP(i),big=c===home;
+  s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${big?10:7}" fill="${big?"#4ade80":"#fff"}" stroke="#000"/><text x="${(x+11).toFixed(1)}" y="${(y-9).toFixed(1)}" fill="#fff" font-size="14" font-weight="700" stroke="#000" stroke-width="3" paint-order="stroke">${c}${big?" (aqui)":""}</text>`;}
+ top.forEach((z,n)=>{const[x,y]=MP(z.id);
+  s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="#ff9f1a" stroke-width="3"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffb84d" font-size="11" font-weight="700" text-anchor="middle" stroke="#000" stroke-width="3" paint-order="stroke">${n+1}</text><text x="${(x+16).toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffb84d" font-size="12" stroke="#000" stroke-width="3" paint-order="stroke">${esc(z.n)}</text>`;});
+ return s+"</svg>";}
+/* ---- zonas de coleta ranqueadas pelo valor atual ---- */
+function zonesFor(home,pl_){
+ const unit={};
+ for(let t=3;t<=5;t++){let bestRaw=0;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const x=price(`T${t}_${KEY}`,c);if(x&&x.p>bestRaw)bestRaw=x.p;}
+  const r=pl_.rows.find(z=>z.t===t&&!z.miss);unit[t]=Math.max(bestRaw,r&&r.perraw>0?r.perraw:0);}
+ const{d:dAll,prev:pAll}=dijk(home,WITHRED),zs=[];
+ for(const id of ZK){if(!(id in dAll)||!(G.z[id].k in {azul:1,amarela:1,vermelha:1}))continue;const c=G.z[id].c;
+  const val=c[0]*unit[3]+c[1]*unit[4]+c[2]*unit[5];if(!val)continue;
+  const pp=pathTo(pAll,home,id);
+  zs.push({id,n:G.z[id].n,k:G.z[id].k,c,val,dist:dAll[id],hops:pp?pp.length-1:0,score:val/(1+dAll[id]*0.15)});}
+ zs.sort((x,y)=>y.score-x.score);
+ return{zs,top:zs.slice(0,10)};
+}
+/* ---- cálculo principal ---- */
+function calc(){
+ const maxT=$("t5").checked?5:8;
+ let rcSel=$("rc").value,pl_;
+ if(rcSel==="auto"){let best=null;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const p=plan(c);if(!best||p.total>best.total||(p.total===best.total&&c===BONUS))best=p;}pl_=best;}
+ else pl_=plan(rcSel);
+ const rc=pl_.rc,sc=pl_.sc;
+ $("rcn").textContent=`${rc}${rcSel==="auto"?" (escolhida automaticamente)":""} (retorno de materiais ${(pl_.ret*100).toFixed(1).replace(".",",")}%)`;
+ $("hc").textContent=rc;
+ /* tabelas de refino */
+ let a="",b="",h="<tr><th>Tier</th>"+sc.map(c=>`<th>${c}</th>`).join("")+"</tr>";
+ const cityScore={};
+ for(const r of pl_.rows){
+  if(r.miss){a+=`<tr><td>T${r.t}</td><td colspan=6 class="m">sem dados de preço do bruto ou do refinado anterior em ${rc}</td></tr>`;b+=`<tr><td>T${r.t}</td><td colspan=${sc.length} class="m">sem custo calculável</td></tr>`;continue;}
+  const{t,rpx,ppx,cost,cells,best,perraw}=r;
+  r.rawBest=rpx;
+  a+=`<tr><td>T${t}</td><td>${rpx.est?"~":""}${fmt(rpx.p)}</td><td>${ppx.est?"~":""}${fmt(ppx.p)}</td><td>${fmt(cost)}</td>`+
+   (best?`<td class="${best.profit>0?"g":"r"}">${fmt(best.profit)}<small>${best.c}</small></td><td>${fmt(perraw)}</td><td class="${perraw>rpx.p?"g":"r"}">${rpx.est?"~":""}${fmt(rpx.p)}<small>${((perraw/rpx.p-1)*100).toFixed(0)}% ${perraw>rpx.p?"a mais refinando":"a menos refinando"}</small></td>`:`<td colspan=3 class="m">sem preço de venda</td>`)+"</tr>";
+  b+=`<tr><td>T${t}</td>`+sc.map(c=>{const z=cells.find(e=>e.c===c);if(!z||z.none)return`<td class="m">sem dados</td>`;
+   if(z.profit>cityScore[c]?.v||!(c in cityScore))cityScore[c]={v:z.profit,t};
+   const top=best&&best.c===c;return`<td class="${top?"top":""}"><span class="${z.profit>0?"g":"r"}">${fmt(z.profit)}</span><small>${z.x.est?"~":""}${fmt(z.x.p)}${z.x.vol?" · "+fmt(z.x.vol)+"/dia":""}</small></td>`;}).join("")+"</tr>";
+ }
+ $("t1").innerHTML=a;$("h2").innerHTML=h;$("t2").innerHTML=b;
+ /* rotas até as cidades de venda, ordenadas pelo lucro atual */
+ const home=G.cities[rc],{d:dS,prev:pS}=dijk(home,SAFE);
+ const dests=sc.filter(c=>c!=="Caerleon"&&G.cities[c] in dS).map(c=>{const p=pathTo(pS,home,G.cities[c]);return{c,p,hops:p.length-1,profit:cityScore[c]?.v??null,t:cityScore[c]?.t};})
+  .sort((x,y)=>(y.profit??-1e9)-(x.profit??-1e9));
+ const bestHop=dests.filter(x=>x.profit!=null&&x.profit>0).sort((x,y)=>y.profit/y.hops-x.profit/x.hops)[0];
+ $("rt").innerHTML=dests.map((x,i)=>`<p class="rt"><b>${rc} → ${x.c}</b> (${x.hops} zonas${x.p.some(id=>G.z[id].k==="amarela")?", com zona(s) amarela(s)":", todas azuis/seguras"})`+
+  (x.profit!=null?` · lucro ${fmt(x.profit)} (T${x.t})${i===0&&x.profit>0?" ★ melhor lucro":""}${bestHop&&bestHop.c===x.c?" ✔ melhor lucro por zona":""}`:" · sem preço")+`<br><span class="m">${nmList(x.p)}</span></p>`).join("")||'<p class="m">Sem rota segura calculada.</p>';
+ const{top}=zonesFor(home,pl_);
+ $("tg").innerHTML=top.map((z,i)=>`<tr><td>${i+1}</td><td>${esc(z.n)}</td><td class="k-${z.k}">${z.k}</td><td>${z.hops}</td><td>${z.c[0]}</td><td>${z.c[1]}</td><td>${z.c[2]}</td><td>${fmt(z.val)}</td></tr>`).join("")||`<tr><td colspan=8 class="m">Sem preços suficientes para valorar as zonas.</td></tr>`;
+ const safeT=top.filter(z=>SAFE.includes(z.k)&&z.dist<=9).slice(0,4).map(z=>z.id),redT=top.filter(z=>z.dist<=10).slice(0,3).map(z=>z.id);
+ const cs=safeT.length?circuit(home,safeT,SAFE):[home],cr=redT.length?circuit(home,redT,WITHRED):[home];
+ $("circ").innerHTML=`<p><b>Só zonas seguras</b> (${cs.length-1} saltos, ${safeT.length} zona(s) de coleta, volta à cidade):<br><span class="m">${nmList(cs)}</span></p><p><b>Incluindo zonas vermelhas</b> (${cr.length-1} saltos, ${redT.length} zona(s)):<br><span class="m">${nmList(cr)}</span></p>`;
+
+ /* melhor base para se estabelecer, pelos bônus e pelos preços atuais */
+ const bases=SAFE_CITIES.map(c=>{const p=plan(c),zz=zonesFor(G.cities[c],p),bs=zz.zs.filter(z=>SAFE.includes(z.k))[0];return{c,p,bs,bonus:c===BONUS};})
+  .sort((x,y)=>(y.p.total-x.p.total)||(y.bonus-x.bonus));
+ const anyProfit=bases[0].p.total>0,bb=anyProfit?bases[0]:bases.find(x=>x.bonus);
+ $("base").innerHTML=`<h2>Melhor base para ${esc("__RAWNAME__".toLowerCase())}: ${bb.c}${bb.bonus?" (cidade com bônus de refino)":""}</h2>`+
+  `<div>${bb.bonus?`${bb.c} tem o bônus de refino de ${esc("__REFNAME__".toLowerCase())}: devolve 36,7% dos materiais contra 15,2% nas outras cidades. `:`${bb.c} não tem o bônus (15,2% de retorno), mas é onde o lucro de refinar está maior agora. A cidade com bônus é ${BONUS}. `}`+
+  (anyProfit?`Lucro somado de refinar aqui (melhor venda de cada tier): <b class="g">${fmt(bb.p.total)}</b>. `:`Nenhuma cidade dá lucro positivo de refino com os preços atuais; mantive a cidade com bônus. `)+
+  (bb.bs?`Zona segura de coleta mais vantajosa a partir dela: <b>${esc(bb.bs.n)}</b> (${bb.bs.hops} saltos).`:"Sem zona segura de coleta com dados.")+`</div>`+
+  `<table><thead><tr><th>Cidade</th><th>Retorno de materiais</th><th>Lucro somado de refinar</th><th>Melhor zona segura de coleta</th></tr></thead><tbody>`+
+  bases.map((x,i)=>`<tr class="${x.c===bb.c?"top":""}"><td>${i===0&&anyProfit?"★ ":""}${x.c}${x.bonus?" (bônus)":""}</td><td>${x.bonus?"36,7%":"15,2%"}</td><td class="${x.p.total>0?"g":"m"}">${x.p.total>0?fmt(x.p.total):"sem lucro / sem dados"}</td><td>${x.bs?esc(x.bs.n)+" ("+x.bs.hops+" saltos)":"—"}</td></tr>`).join("")+`</tbody></table>`;
+ $("map").innerHTML=drawMap(rc,dests.map(x=>x.p),top,cs,cr);
+ /* aviso quando o melhor mudou depois de atualizar preços */
+ const sig=`${rc}|${dests[0]?.c}|${top[0]?.n}`;
+ if(lastSig&&sig!==lastSig&&timerFired){const al=$("alert");al.style.display="block";al.textContent=`Os preços mudaram o resultado: melhor destino agora ${dests[0]?.c??"—"}, melhor zona de coleta ${top[0]?.n??"—"}.`;}
+ lastSig=sig;timerFired=false;
+}
+let timerFired=false;
+function setTimer(){clearInterval(timer);if($("auto").checked)timer=setInterval(()=>{timerFired=true;load();},5*60*1000);}
+$("go").onclick=()=>{$("alert").style.display="none";load();};
+["rc","prem","noc","t5"].forEach(i=>$(i).onchange=()=>{lastSig="";calc();});
+$("auto").onchange=setTimer;
+setTimer();load();
 </script></body></html>

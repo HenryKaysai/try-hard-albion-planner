@@ -6,15 +6,18 @@ Não é afiliado à Sandbox Interactive nem ao Albion Online. Projeto de fã, fe
 
 ## O que ele faz
 
+No topo de cada página fica a **melhor base** para se estabelecer com aquele recurso, pelos bônus de refino de cada cidade e pelos preços atuais. Tudo é **recalculado no navegador** quando os preços mudam (botão ou atualização automática a cada 5 minutos): lucro, melhor cidade de venda, rotas, ranking das zonas de coleta e mapa. Se o resultado mudar numa atualização automática, aparece um aviso.
+
 Há uma página por recurso (`docs/couro.html`, `barras.html`, `tabuas.html`, `tecido.html`, `pedra.html`). Cada uma mostra:
 
-- **Refinar na cidade escolhida:** custo por refino (bruto mais o refinado do tier anterior, já com o retorno de materiais), melhor lucro e quanto cada unidade bruta vale refinando contra vender bruta.
+- **Melhor base:** compara as cinco cidades pelo retorno de materiais (36,7% na cidade com bônus, 15,2% nas outras), pelo lucro somado de refinar ali e pela zona segura de coleta mais vantajosa a partir dela.
+- **Refinar na cidade escolhida (ou na automática):** custo por refino (bruto mais o refinado do tier anterior, já com o retorno de materiais), melhor lucro e quanto cada unidade bruta vale refinando contra vender bruta.
 - **Lucro por cidade de venda:** uma coluna por cidade, com lucro, preço e volume vendido por dia. A melhor fica destacada.
 - **Rotas seguras:** caminho, zona por zona, da cidade de refino até cada cidade de venda, usando só zonas azuis (seguras) e amarelas, sem vermelhas ou pretas.
-- **Mapa e zonas de coleta:** mapa do continente real com as rotas e as 10 zonas com mais recurso T3 a T5 perto da cidade do recurso, circuladas e numeradas.
+- **Mapa e zonas de coleta:** mapa do continente real com as rotas e as 10 melhores zonas de coleta, circuladas e numeradas. O ranking usa o **valor atual dos preços** (quantidade de recurso na zona x valor da unidade, vender bruto ou refinar) e desconta a distância. Se os preços mudarem, a ordem muda.
 - **Rotas de coleta:** um circuito saindo da cidade e voltando, só por zonas seguras, e outro que inclui zonas vermelhas. É um percurso simples (sempre o próximo alvo mais perto), não o ótimo.
 
-Controles: servidor (América, Europa, Ásia), cidade de refino (por padrão a cidade com bônus do recurso), premium, ignorar Caerleon e "só até T5".
+Controles: servidor (América, Europa, Ásia), cidade de refino (por padrão **Automática**, que escolhe a cidade de maior lucro; ou uma cidade fixa), premium, ignorar Caerleon e "só até T5".
 
 ## De onde saem os dados
 
@@ -65,13 +68,13 @@ Precisa só de **Python 3.8 ou mais novo** (biblioteca padrão, sem dependência
 python3 build.py
 ```
 
-Isso baixa `data/world.json` (~20 MB, ignorado pelo git), recalcula as rotas, o mapa e as zonas de coleta e escreve as páginas em `docs/`. Os preços **não** passam pelo script: continuam sendo buscados ao vivo pelo navegador. Rode de novo se o jogo mudar o mapa.
+Isso baixa `data/world.json` (~20 MB, ignorado pelo git), exporta o grafo do continente real (zonas, tipo, posição, saídas e quantidade de recurso por zona) e embute em cada página de `docs/`. Preços, lucro, rotas, mapa e ranking são calculados **no navegador**, não pelo script. Rode de novo se o jogo mudar o mapa.
 
 Estrutura:
 
 ```
-build.py              gera docs/ a partir dos dados oficiais do jogo
-templates/page.html   molde das páginas (HTML, CSS e JS num só arquivo)
+build.py              exporta o grafo de zonas e gera docs/
+templates/page.html   molde das páginas (HTML, CSS e JS: toda a lógica de preços, rotas e mapa)
 docs/                 páginas geradas, prontas para abrir
 data/                 world.json baixado (não vai para o git)
 ```
