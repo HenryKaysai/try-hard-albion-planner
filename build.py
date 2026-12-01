@@ -12,6 +12,7 @@ Preços, lucro, rotas, mapa e ranking das zonas de coleta são calculados no
 navegador, a cada atualização de preço (API do Albion Online Data Project).
 """
 import json, os, re, sys, urllib.request
+import plans
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, "data", "world.json")
@@ -140,7 +141,8 @@ def biome_levels(clusters):
 
 def nav_html(active):
     links = "".join(f'<a href="{r[0]}.html"{" class=on" if r[0] == active else ""}>{r[3]}</a>' for r in RESOURCES)
-    return links + f'<a href="crafting.html"{" class=on" if active == "crafting" else ""}>Crafting</a>'
+    pl = "".join(f'<a href="plano-{x}.html"{" class=on" if active == "plano-" + x else ""}>Plano {x.upper()}</a>' for x in "abcd")
+    return links + f'<a href="crafting.html"{" class=on" if active == "crafting" else ""}>Crafting</a>' + pl
 
 
 def main():
@@ -189,7 +191,10 @@ def main():
         f.write(ctpl.replace("__STYLE__", style).replace("__NAV__", nav_html("crafting")).replace("__RECIPES__", json.dumps(rec, separators=(",", ":"))))
     print("ok crafting", len(rec), "itens")
 
-    links = "".join(f'<li><a href="{r[0]}.html">{r[3]}</a> ({r[4]} e {r[5]})</li>' for r in RESOURCES) + '<li><a href="crafting.html">Crafting</a> (itens feitos com os refinados)</li>'
+    for k in "abcd":
+        with open(os.path.join(ROOT, "docs", f"plano-{k}.html"), "w", encoding="utf8") as f:
+            f.write(plans.render(k, nav_html("plano-" + k), style))
+    links = "".join(f'<li><a href="{r[0]}.html">{r[3]}</a> ({r[4]} e {r[5]})</li>' for r in RESOURCES) + '<li><a href="crafting.html">Crafting</a> (itens feitos com os refinados)</li>' + "".join(f'<li><a href="plano-{x}.html">Plano {x.upper()}</a></li>' for x in "abcd")
     index = ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
              '<title>Try Hard Albion Planner</title><style>body{font-family:system-ui,sans-serif;background:#14161a;color:#e6e6e6;'
              'padding:24px;max-width:700px}a{color:#7fb0ff}</style></head><body><h1>Try Hard Albion Planner</h1>'

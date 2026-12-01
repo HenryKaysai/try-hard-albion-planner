@@ -1,0 +1,94 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plano B: Coletor multi-recurso (abastece o crafting)</title><style>:root{
+ --bg:#0f1216;--panel:#171b21;--panel2:#1e242c;--line:#2a313b;--text:#e8ecf1;--muted:#97a1ad;
+ --accent:#4f8cff;--accent-soft:#16284a;--good:#4ade80;--bad:#f87171;--warn-bg:#2a2312;--warn-line:#5a4a1a;--warn-text:#ecdca8;
+ --blue:#4a90e2;--yellow:#e5c443;--red:#e5534b;--purple:#b06ad8;--orange:#ff9f1a;
+ --radius:12px;
+}
+@media (prefers-color-scheme:light){
+ :root{--bg:#f4f6f9;--panel:#ffffff;--panel2:#eef1f5;--line:#d8dee6;--text:#1a2230;--muted:#5b6675;
+  --accent:#2563eb;--accent-soft:#dbe7ff;--good:#15803d;--bad:#b91c1c;--warn-bg:#fff6dc;--warn-line:#e6cf85;--warn-text:#5a4710;
+  --blue:#2563eb;--yellow:#a67c00;--red:#c0392b;--purple:#8b3fb8;--orange:#c26a00}
+}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);margin:0;padding:20px 16px 60px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:24px;margin:0 0 2px}
+.lead{color:var(--muted);margin:0 0 12px;font-size:14.5px}
+h2{font-size:17px;margin:0 0 4px}
+.desc{color:var(--muted);font-size:13px;margin:0 0 10px}
+section.card,.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:16px 0}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.nav a{color:var(--text);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:13.5px}
+.nav a:hover{border-color:var(--accent)}
+.nav a.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+details.how{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--radius);padding:10px 14px;margin:8px 0 14px;font-size:14px}
+details.how summary{cursor:pointer;font-weight:700}
+details.how ol{margin:8px 0 2px;padding-left:20px}
+details.how li{margin:3px 0}
+.label{font-size:13px;font-weight:700;margin-top:6px}
+.tiers{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.chip{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--text);cursor:pointer;font-size:16px;font-weight:700;min-width:78px;text-align:center}
+.chip:hover{border-color:var(--accent)}
+.chip small{display:block;font-weight:500;font-size:11.5px;margin-top:2px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .pos{color:var(--good)}.chip .neg{color:var(--bad)}
+.chip.on .pos,.chip.on .neg{color:#fff}
+.tiernote{color:var(--muted);font-size:12.5px;margin:2px 0 8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.kpi .t{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:21px;font-weight:700;margin:2px 0}
+.kpi .s{font-size:12.5px;color:var(--muted)}
+.verdict{border-radius:var(--radius);padding:12px 14px;margin:12px 0;font-size:14.5px;border:1px solid var(--line);background:var(--panel)}
+.verdict.ok{border-color:var(--good)}.verdict.no{border-color:var(--bad)}.verdict.mid{border-color:var(--orange)}
+.verdict b.tag{display:inline-block;border-radius:6px;padding:1px 8px;margin-right:6px;font-size:12.5px;color:#000}
+.ok b.tag{background:var(--good)}.no b.tag{background:var(--bad)}.mid b.tag{background:var(--orange)}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px}
+.bar label{display:flex;gap:6px;align-items:center}
+select,button.go{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}
+button.go{cursor:pointer;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{background:var(--panel2);font-weight:600;position:sticky;top:0}
+tbody tr:hover{background:var(--panel2)}
+abbr{text-decoration:underline dotted;cursor:help}
+small{color:var(--muted);display:block;font-size:11.5px}
+.g{color:var(--good);font-weight:600}.r{color:var(--bad)}.m{color:var(--muted)}.top{background:rgba(74,222,128,.12)}
+.k-azul{color:var(--blue);font-weight:600}.k-amarela{color:var(--yellow);font-weight:600}.k-vermelha{color:var(--red);font-weight:600}
+#msg{margin:8px 0;color:var(--muted);font-size:13px}
+#alert{margin:8px 0;padding:9px 12px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent);display:none;font-size:14px}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--warn-text);margin:14px 0}
+.note{color:var(--muted);font-size:12.5px;line-height:1.6}
+details.gloss{margin:14px 0}
+details.gloss summary{cursor:pointer;font-weight:700}
+details.gloss dl{margin:8px 0 0}
+details.gloss dt{font-weight:700;margin-top:8px}
+details.gloss dd{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+p.rt{margin:8px 0;padding-left:10px;border-left:3px solid var(--line)}
+p.rt.sel{border-left-color:var(--good)}
+.step{background:var(--panel2);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13.5px;line-height:1.7}
+.step.deliver{border-left:4px solid var(--good)}
+.step b.n{display:inline-block;background:var(--orange);color:#000;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;margin-right:4px}
+.legend{font-size:12.5px;margin:8px 0;line-height:1.8;color:var(--muted)}
+.legend b{color:var(--text)}
+#base{background:var(--panel);border:1px solid var(--good);border-radius:var(--radius);padding:14px 16px;margin:14px 0;font-size:14px}
+#base h2{color:var(--good);margin-bottom:6px}
+#base table{margin-top:10px;font-size:13px}
+svg{max-width:100%;height:auto}
+footer{color:var(--muted);font-size:12px;margin-top:30px;text-align:center}
+@media (max-width:640px){body{padding:12px 10px 40px}h1{font-size:20px}.kpi .v{font-size:18px}}
+</style></head><body><div class="wrap"><div class="nav"><a href="couro.html">Couro</a><a href="barras.html">Barras de metal</a><a href="tabuas.html">Tábuas</a><a href="tecido.html">Tecido</a><a href="pedra.html">Blocos de pedra</a><a href="crafting.html">Crafting</a><a href="plano-a.html">Plano A</a><a href="plano-b.html" class=on>Plano B</a><a href="plano-c.html">Plano C</a><a href="plano-d.html">Plano D</a></div><h1>Plano B: Coletor multi-recurso (abastece o crafting)</h1><p class="lead">Quando cansar de refinar couro: vire coletor de volume e guarde os materiais para craftar equipamento depois.</p><div class="nav"><a href="plano-a.html">Plano A</a><a href="plano-b.html" class=on>Plano B</a><a href="plano-c.html">Plano C</a><a href="plano-d.html">Plano D</a></div>
+<div class="verdict mid"><b class="tag">PLANO B</b>Atividade: <b>coletar minério e madeira (e pele/fibra de passagem)</b> em zonas amarelas, com Transport Ox. Objetivo: acumular os 5 refinados (barras, tábuas, couro, tecido, blocos) para o crafting.</div>
+<section class="card"><h2>Por que essa atividade fornece mais material</h2>
+<ul><li>Armas e armaduras usam <b>barras + tábuas + couro + tecido</b>. Um coletor misto reúne tudo sem pagar ninguém.</li>
+<li>Em tier alto os preços de couro e tábuas T6 são os que mais se descolam do bruto (veja <a href="couro.html">couro</a> e <a href="tabuas.html">tábuas</a>).</li>
+<li>Zonas amarelas (T5/T6) têm mais nós por zona que as azuis; a <a href="couro.html">página de cada recurso</a> mostra o ranking estimado.</li></ul></section>
+<section class="card"><h2>Rotina</h2>
+<div class="step"><b class="n">1</b>Escolha 2 recursos por semana (ex.: minério + madeira) e rode o circuito sugerido pela página do recurso.</div>
+<div class="step"><b class="n">2</b>Refine <b>cada recurso na cidade-bônus</b>: couro em Martlock, barras em Thetford, tábuas em Fort Sterling, tecido em Lymhurst, blocos em Bridgewatch.</div>
+<div class="step"><b class="n">3</b>Guarde o refinado (não venda) até ter o conjunto para um item. A <a href="crafting.html">página de Crafting</a> diz qual item rende mais com o que você tem.</div>
+<div class="step"><b class="n">4</b>Venda o excedente que não entra em nenhuma receita.</div></section>
+<div class="warn">Zona amarela tem PvP aberto: confira a regra de morte/perda no jogo antes de ir com o inventário cheio. A quantidade por zona de cada recurso nas amarelas é <b>estimativa por bioma</b>, não dado real.</div>
+<section class="card"><h2>Fontes</h2><ul><li><a href="https://www.albioncodex.com/guides/albion-online-black-market-crafting">Retorno de recursos e bônus de cidade</a></li></ul><p class="note">Guias de terceiros; confirme valores no jogo.</p></section><footer>Dados de 2026-12-01 · Try Hard Albion Planner</footer></div></body></html>

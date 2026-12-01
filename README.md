@@ -69,6 +69,10 @@ sudo setcap cap_net_raw,cap_net_admin=eip ~/.local/bin/albiondata-client
 
 No Windows e no macOS, siga as instruções do repositório do cliente.
 
+## Planos de jogo
+
+`docs/plano-a.html` a `plano-d.html`: A = caminho recomendado (pele → couro em Martlock), B = coletor que abastece crafting, C = crafting/Black Market, D = flipping. Números são uma foto de 2026-12-01; fontes citadas em cada página.
+
 ## Como regenerar as páginas (rotas, mapa, zonas)
 
 Precisa só de **Python 3.8 ou mais novo** (biblioteca padrão, sem dependências) e de internet na primeira vez.
