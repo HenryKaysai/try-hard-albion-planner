@@ -112,15 +112,40 @@ def main():
             x = d[x][1]
         return p[::-1]
 
-    def bfs(a):
-        d = {a: 0}
+    def bfs(a, allowed=None):
+        """Saltos mínimos a partir de a. allowed = tipos de zona permitidos (None = todos)."""
+        d = {a: (0, None)}
         q = [a]
         for u in q:
             for v in nbrs(u):
-                if v not in d:
-                    d[v] = d[u] + 1
+                if v not in d and (allowed is None or kind(byid[v]) in allowed):
+                    d[v] = (d[u][0] + 1, u)
                     q.append(v)
         return d
+
+    def path_to(d, b):
+        p, x = [], b
+        while x:
+            p.append(x)
+            x = d[x][1]
+        return p[::-1]
+
+    def circuit(start, targets, allowed):
+        """Rota de coleta: vizinho mais próximo a partir da cidade, passando por todos os alvos e voltando."""
+        todo, cur, full = list(targets), start, [start]
+        while todo:
+            d = bfs(cur, allowed)
+            todo = [t for t in todo if t in d]
+            if not todo:
+                break
+            nxt = min(todo, key=lambda t: d[t][0])
+            full += path_to(d, nxt)[1:]
+            todo.remove(nxt)
+            cur = nxt
+        d = bfs(cur, allowed)
+        if start in d and cur != start:
+            full += path_to(d, start)[1:]
+        return full
 
     # rotas seguras entre as cinco cidades
     routes = {}
@@ -142,9 +167,10 @@ def main():
         hid = CITIES[home]
         reach = bfs(hid)
         cand = []
+        TW = {3: 1, 4: 2, 5: 3}  # peso por tier para ordenar
         for z, h in reach.items():
             c = byid[z]
-            cnt = {4: 0, 5: 0}
+            cnt = {3: 0, 4: 0, 5: 0}
             if res == "HIDE":  # pele vem de animais
                 for m in lst((c.get("mobcounts") or {}).get("mob")):
                     mm = re.match(r"T(\d)_MOB_HIDE_", m["@name"])
@@ -154,10 +180,17 @@ def main():
                 for x in lst((c.get("distribution") or {}).get("resource")):
                     if x["@name"] == res and int(x["@tier"]) in cnt:
                         cnt[int(x["@tier"])] += int(x["@count"])
-            if cnt[4] or cnt[5]:
-                cand.append((c["@displayname"], kind(c), h, cnt[4], cnt[5], z))
-        cand.sort(key=lambda x: -(x[3] + x[4]) / (1 + x[2] * 0.15))
-        cand = cand[:6]
+            if cnt[3] or cnt[4] or cnt[5]:
+                cand.append((c["@displayname"], kind(c), h[0], cnt[3], cnt[4], cnt[5], z))
+        score = lambda x: (x[3] * TW[3] + x[4] * TW[4] + x[5] * TW[5]) / (1 + x[2] * 0.15)
+        cand.sort(key=lambda x: -score(x))
+        cand = cand[:10]
+        # rotas de coleta: só zonas seguras (azul/amarela) e outra incluindo vermelhas
+        # só alvos até 7 saltos de distância, para a volta não virar uma expedição
+        safe_t = [x[6] for x in cand if x[1] in ("azul", "amarela") and x[2] <= 7][:4]
+        red_t = [x[6] for x in cand if x[2] <= 8][:3]
+        circ_safe = circuit(hid, safe_t, {"azul", "amarela"}) if safe_t else [hid]
+        circ_any = circuit(hid, red_t, None) if red_t else [hid]
 
         s = [f'<svg viewBox="0 0 {W} {H}" style="width:100%;max-width:900px;background:#0f1114;'
              f'border:1px solid #2a2f37;border-radius:8px" role="img" aria-label="Mapa do continente real">']
@@ -185,7 +218,19 @@ def main():
             s.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{10 if big else 7}" fill="{"#4ade80" if big else "#fff"}" stroke="#000"/>'
                      f'<text x="{x + 11:.1f}" y="{y - 9:.1f}" fill="#fff" font-size="14" font-weight="700" stroke="#000" '
                      f'stroke-width="3" paint-order="stroke">{n}{" (aqui)" if big else ""}</text>')
-        for n, k, h, t4, t5, z in cand:
+        def line(ids, color):
+            pts = " ".join("%.1f,%.1f" % P(byid[i]) for i in ids)
+            s.append(f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="3" stroke-dasharray="7 5" stroke-opacity=".9"/>')
+        if len(circ_any) > 1:
+            line(circ_any, "#ff5c5c")
+        if len(circ_safe) > 1:
+            line(circ_safe, "#2dd4ff")
+        for rank, (n, k, h, t3, t4, t5, z) in enumerate(cand, 1):
+            x, y = P(byid[z])
+            s.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="13" fill="none" stroke="#ff9f1a" stroke-width="3"/>'
+                     f'<text x="{x:.1f}" y="{y + 4:.1f}" fill="#ffb84d" font-size="11" font-weight="700" text-anchor="middle" stroke="#000" stroke-width="3" paint-order="stroke">{rank}</text>'
+                     f'<text x="{x + 16:.1f}" y="{y + 4:.1f}" fill="#ffb84d" font-size="12" stroke="#000" stroke-width="3" paint-order="stroke">{html.escape(n)}</text>')
+        for n, k, h, t3, t4, t5, z in []:
             x, y = P(byid[z])
             s.append(f'<rect x="{x - 6:.1f}" y="{y - 6:.1f}" width="12" height="12" fill="none" stroke="#ff9f1a" '
                      f'stroke-width="2.5" transform="rotate(45 {x:.1f} {y:.1f})"/>'
@@ -195,14 +240,23 @@ def main():
         legend = ('<div class="m" style="font-size:12px;margin:6px 0">Pontos: <span style="color:#4a90e2">azul (segura)</span> · '
                   '<span style="color:#e5c443">amarela</span> · <span style="color:#e5534b">vermelha (perigosa)</span> · '
                   f'<span style="color:#b06ad8">Caerleon</span>. Linha verde: rota segura a partir de {home}. '
-                  f'Losango laranja: zonas com mais {rawname.lower()} T4/T5 perto.</div>')
-        rows = "".join(f"<tr><td>{html.escape(n)}</td><td>{k}</td><td>{h}</td><td>{t4}</td><td>{t5}</td></tr>"
-                       for n, k, h, t4, t5, z in cand)
+                  f'<b style="color:#ff9f1a">Círculo laranja numerado</b>: zonas com mais {rawname.lower()} T3 a T5 perto. '
+                  '<span style="color:#2dd4ff">Tracejado azul-claro</span>: rota de coleta só por zonas seguras. '
+                  '<span style="color:#ff5c5c">Tracejado vermelho</span>: rota de coleta que inclui zonas vermelhas.</div>')
+        rows = "".join(f"<tr><td>{rank}</td><td>{html.escape(n)}</td><td>{k}</td><td>{h}</td><td>{t3}</td><td>{t4}</td><td>{t5}</td></tr>"
+                       for rank, (n, k, h, t3, t4, t5, z) in enumerate(cand, 1))
+        def names(ids):
+            return " › ".join(byid[i]["@displayname"] for i in ids)
+        circ_html = (f'<h2>Rotas de coleta saindo de {home}</h2>'
+                     f'<p><b>Só zonas seguras</b> ({len(circ_safe) - 1} saltos, passa por {len(safe_t)} zona(s) de coleta, volta à cidade):<br>'
+                     f'<span class="m">{names(circ_safe)}</span></p>'
+                     f'<p><b>Incluindo zonas vermelhas</b> ({len(circ_any) - 1} saltos, passa por {len(red_t)} zona(s)):<br>'
+                     f'<span class="m">{names(circ_any)}</span></p>')
         gather = (f'<h2>Onde coletar perto de {home}</h2><div>{"".join(s)}</div>{legend}'
-                  f'<table><thead><tr><th>Zona</th><th>Tipo</th><th>Saltos desde {home}</th><th>T4</th><th>T5</th></tr></thead>'
-                  f'<tbody>{rows}</tbody></table>'
+                  f'<table><thead><tr><th>#</th><th>Zona</th><th>Tipo</th><th>Saltos desde {home}</th><th>T3</th><th>T4</th><th>T5</th></tr></thead>'
+                  f'<tbody>{rows}</tbody></table>{circ_html}'
                   '<div class="warn">Contagem tirada dos dados oficiais do jogo (nós de recurso por zona, ou animais para pele). '
-                  'Esses dados mostram T4 e T5 <b>só em poucas zonas azuis (T4) e em zonas vermelhas</b>. Não foi possível '
+                  'Esses dados mostram T4 e T5 <b>só em poucas zonas azuis (T4) e em zonas vermelhas</b>; T3 aparece em zonas azuis. Não foi possível '
                   'confirmar nesses dados onde há T4/T5 nas zonas amarelas, então a lista pode estar incompleta. '
                   'Zona vermelha: se morrer, você perde o equipamento. Confira no jogo antes de ir.</div>')
         nav = "".join(f'<a href="{r[0]}.html"{" class=on" if r[0] == fname else ""}>{r[3]}</a>' for r in RESOURCES)

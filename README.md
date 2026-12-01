@@ -11,7 +11,8 @@ Há uma página por recurso (`docs/couro.html`, `barras.html`, `tabuas.html`, `t
 - **Refinar na cidade escolhida:** custo por refino (bruto mais o refinado do tier anterior, já com o retorno de materiais), melhor lucro e quanto cada unidade bruta vale refinando contra vender bruta.
 - **Lucro por cidade de venda:** uma coluna por cidade, com lucro, preço e volume vendido por dia. A melhor fica destacada.
 - **Rotas seguras:** caminho, zona por zona, da cidade de refino até cada cidade de venda, usando só zonas azuis (seguras) e amarelas, sem vermelhas ou pretas.
-- **Mapa e zonas de coleta:** mapa do continente real com as rotas e as zonas com mais recurso T4/T5 perto da cidade do recurso.
+- **Mapa e zonas de coleta:** mapa do continente real com as rotas e as 10 zonas com mais recurso T3 a T5 perto da cidade do recurso, circuladas e numeradas.
+- **Rotas de coleta:** um circuito saindo da cidade e voltando, só por zonas seguras, e outro que inclui zonas vermelhas. É um percurso simples (sempre o próximo alvo mais perto), não o ótimo.
 
 Controles: servidor (América, Europa, Ásia), cidade de refino (por padrão a cidade com bônus do recurso), premium, ignorar Caerleon e "só até T5".
 
