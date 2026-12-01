@@ -6,6 +6,8 @@ Não é afiliado à Sandbox Interactive nem ao Albion Online. Projeto de fã, fe
 
 ## O que ele faz
 
+Além das cinco páginas de refino, há uma página de **crafting** (`docs/crafting.html`): mostra, por tier (T4 a T8) e categoria, quais itens dão mais lucro fabricar com os refinados (barras, couro, tecido, tábuas e blocos), com custo dos materiais, melhor cidade de venda, lucro, margem e volume por dia. Inclui armas, armaduras, bolsas e ferramentas de coleta feitas só com esses refinados.
+
 No topo de cada página ficam os **botões de tier (T3 a T8)**, cada um com o melhor lucro por refino do momento, e logo abaixo a **melhor base** para se estabelecer com aquele recurso, pelos bônus de refino de cada cidade e pelos preços atuais. Tudo é **recalculado no navegador** quando os preços mudam (botão ou atualização automática a cada 5 minutos): lucro, melhor cidade de venda, rotas, ranking das zonas de coleta e mapa. Se o resultado mudar numa atualização automática, aparece um aviso.
 
 Ao trocar o tier, **tudo se refaz para ele**: lucro, zonas de coleta, rotas, mapa e melhor base. O último tier escolhido fica salvo no navegador.
@@ -28,6 +30,7 @@ Controles: servidor (América, Europa, Ásia), cidade de refino (por padrão **A
 | Dado | Fonte | Quando é buscado |
 |---|---|---|
 | Preços de venda atuais e histórico (média e volume por dia) | API pública do [Albion Online Data Project](https://www.albion-online-data.com/) (`*.albion-online-data.com/api/v2/stats`) | Ao vivo, no navegador, a cada visita ou clique em "Buscar preços" |
+| Receitas de crafting (materiais e quantidades de cada item) | [`ao-data/ao-bin-dumps`](https://github.com/ao-data/ao-bin-dumps) (arquivo `items.json`) | Ao rodar `build.py`, que baixa uma vez para `data/` |
 | Tipos de zona, saídas entre zonas, recursos por zona | [`ao-data/ao-bin-dumps`](https://github.com/ao-data/ao-bin-dumps) (arquivo `cluster/world.json`, extraído dos arquivos do jogo) | Ao rodar `build.py`, que baixa uma vez para `data/` |
 
 Os preços da API vêm de **jogadores que rodam o [cliente do Albion Data](https://github.com/ao-data/albiondata-client)**. O cliente observa o tráfego de rede do jogo quando você abre o mercado e envia os preços para o projeto. Sem alguém abrindo o mercado de um item numa cidade, esse item fica sem preço ali.
@@ -72,7 +75,7 @@ Precisa só de **Python 3.8 ou mais novo** (biblioteca padrão, sem dependência
 python3 build.py
 ```
 
-Isso baixa `data/world.json` (~20 MB, ignorado pelo git), exporta o grafo do continente real (zonas, tipo, posição, saídas e quantidade de recurso por zona) e embute em cada página de `docs/`. Preços, lucro, rotas, mapa e ranking são calculados **no navegador**, não pelo script. Rode de novo se o jogo mudar o mapa.
+Isso baixa `data/world.json` (~20 MB) e `data/items.json` (~17 MB), ambos ignorados pelo git, exporta o grafo do continente real (zonas, tipo, posição, saídas e quantidade de recurso por zona) e embute em cada página de `docs/`. Preços, lucro, rotas, mapa e ranking são calculados **no navegador**, não pelo script. Rode de novo se o jogo mudar o mapa.
 
 Estrutura:
 
