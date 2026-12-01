@@ -155,7 +155,7 @@ function arrows(ids,col,off,w){let s="";
   s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-opacity=".9"/>`+
    `<polygon points="${(mx+ux*z).toFixed(1)},${(my+uy*z).toFixed(1)} ${(mx-ux*z+nx*z*.8).toFixed(1)},${(my-uy*z+ny*z*.8).toFixed(1)} ${(mx-ux*z-nx*z*.8).toFixed(1)},${(my-uy*z-ny*z*.8).toFixed(1)}" fill="${col}" stroke="#000" stroke-width=".7"/>`;}
  return s;}
-const flag=(x,y,t,col)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${col}" font-size="13" font-weight="700" stroke="#000" stroke-width="3" paint-order="stroke">${t}</text>`;
+const flag=(x,y,t,col)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${x>W-190?"end":"start"}" fill="${col}" font-size="13" font-weight="700" stroke="#000" stroke-width="3" paint-order="stroke">${t}</text>`;
 function drawMap(home,deliv,dest,coll,collCol,stops,others){
  let s=`<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:900px;background:#0f1114;border:1px solid #2a2f37;border-radius:8px" role="img" aria-label="Mapa do continente real">${EDGES}`;
  for(const i of ZK){const[x,y]=MP(i);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${COL[G.z[i].k]}" fill-opacity=".8"/>`;}
@@ -163,15 +163,15 @@ function drawMap(home,deliv,dest,coll,collCol,stops,others){
  if(deliv)s+=arrows(deliv,"#4ade80",-3,3);
  if(coll&&coll.length>1)s+=arrows(coll,collCol,3,3);
  for(const c of CITIES){const i=G.cities[c],[x,y]=MP(i),big=c===home,isD=dest===c;
-  s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${big?10:7}" fill="${big?"#4ade80":isD?"#4ade80":"#fff"}" stroke="#000"/>`+flag(x+11,y-9,c+(big?" (base: sai e volta aqui)":isD?" (entregar aqui)":""),"#fff");}
+  s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${big?10:7}" fill="${big?"#4ade80":isD?"#4ade80":"#fff"}" stroke="#000"/>`+flag(x>W-190?x-11:x+11,y-9,c+(big?" (base: sai e volta aqui)":isD?" (entregar aqui)":""),"#fff");}
  stops.forEach((z,n)=>{const[x,y]=MP(z.id);
   s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="#ff9f1a" stroke-width="3"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#ffb84d" font-size="12" font-weight="700" text-anchor="middle" stroke="#000" stroke-width="3" paint-order="stroke">${n+1}</text>`+flag(x+16,y+4,esc(z.n),"#ffb84d");});
  return s+"</svg>";}
 /* ---- zonas de coleta do tier escolhido, ranqueadas pelo valor atual ---- */
 function unitValue(pl_){let bestRaw=0;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const x=price(`T${TIER}_${KEY}`,c);if(x&&x.p>bestRaw)bestRaw=x.p;}
  const r=pl_.sel;return Math.max(bestRaw,r&&!r.miss&&r.perraw>0?r.perraw:0);}
-function zonesFor(home,pl_){
- const u=unitValue(pl_),{d:dAll,prev:pAll}=dijk(home,WITHRED),zs=[];
+function zonesFor(home,pl_,allow){
+ const u=unitValue(pl_),{d:dAll,prev:pAll}=dijk(home,allow||WITHRED),zs=[];
  for(const id of ZK){if(!(id in dAll)||!(G.z[id].k in {azul:1,amarela:1,vermelha:1}))continue;const q=G.z[id].c[TIER-3];if(!q)continue;
   const val=q*u;if(!val)continue;const pp=pathTo(pAll,home,id);
   zs.push({id,n:G.z[id].n,k:G.z[id].k,q,val,dist:dAll[id],hops:pp?pp.length-1:0,score:val/(1+dAll[id]*0.15)});}
@@ -204,14 +204,15 @@ function calc(){
  const{d:dS,prev:pS}=dijk(home,SAFE);
  const dests=sc.filter(c=>c!=="Caerleon"&&G.cities[c] in dS).map(c=>{const p=pathTo(pS,home,G.cities[c]);return{c,p,hops:p.length-1,profit:cityProfit[c]??null};})
   .sort((x,y)=>(y.profit??-1e9)-(x.profit??-1e9));
- const dlSel=$("dl").value,chosen=(dlSel==="auto"?dests[0]:dests.find(x=>x.c===dlSel))||dests[0];
  const bestHop=dests.filter(x=>x.profit!=null&&x.profit>0).sort((x,y)=>y.profit/y.hops-x.profit/x.hops)[0];
+ const dlSel=$("dl").value,chosen=(dlSel==="auto"?(bestHop||dests[0]):dests.find(x=>x.c===dlSel))||dests[0];
  $("rt").innerHTML=dests.map((x,i)=>`<p class="rt${chosen&&chosen.c===x.c?" sel":""}"><b>${rc} → ${x.c}</b> (${x.hops} zonas${x.p.some(id=>G.z[id].k==="amarela")?", com zona(s) amarela(s)":", todas azuis/seguras"})`+
   (x.profit!=null?` · lucro ${fmt(x.profit)}${i===0&&x.profit>0?" ★ melhor lucro":""}${bestHop&&bestHop.c===x.c?" ✔ melhor lucro por zona":""}`:" · sem preço")+(chosen&&chosen.c===x.c?" · <b>mostrada no mapa</b>":"")+`<br><span class="m">${nmList(x.p)}</span></p>`).join("")||'<p class="m">Sem rota segura calculada.</p>';
  /* ranking de zonas e rotas de coleta */
  const{top}=zonesFor(home,pl_);
- const safeAll=top.filter(z=>SAFE.includes(z.k));
- let safeT=safeAll.filter(z=>z.dist<=9).slice(0,4).map(z=>z.id),redT=top.filter(z=>z.dist<=10).slice(0,3).map(z=>z.id);
+ /* cada rota tem o próprio ranking, com distância medida só pelos tipos de zona que ela permite */
+ const safeAll=zonesFor(home,pl_,SAFE).zs.filter(z=>SAFE.includes(z.k));
+ let safeT=safeAll.filter(z=>z.dist<=12).slice(0,4).map(z=>z.id),redT=top.filter(z=>z.dist<=10).slice(0,3).map(z=>z.id);
  if(!safeT.length&&safeAll.length)safeT=[safeAll[0].id]; /* só há zona distante: vai mesmo assim, mas só nela */
  if(!redT.length&&top.length)redT=[top[0].id];
  const cs=safeT.length?circuit(home,safeT,SAFE):{path:[home],order:[]},cv=redT.length?circuit(home,redT,WITHRED):{path:[home],order:[]};
@@ -223,13 +224,13 @@ function calc(){
  const yT=yzs.filter(z=>z.p===2).slice(0,3).map(z=>z.id),ca=yT.length?circuit(home,yT,SAFE):{path:[home],order:[]};
  const R={seg:{c:cs,col:"#2dd4ff",name:"Só zonas seguras"},verm:{c:cv,col:"#ff5c5c",name:"Com zonas vermelhas"},amar:{c:ca,col:"#ffd23f",name:"Zonas amarelas prováveis"}};
  const pick=R[$("cr").value]||R.seg,stopIds=pick.c.order;
- const stopObj=stopIds.map(id=>top.find(z=>z.id===id)||yzs.find(z=>z.id===id)||{id,n:G.z[id].n});
+ const stopObj=stopIds.map(id=>top.find(z=>z.id===id)||safeAll.find(z=>z.id===id)||yzs.find(z=>z.id===id)||{id,n:G.z[id].n});
  $("tg").innerHTML=top.map((z,i)=>{const st=stopIds.indexOf(z.id);return`<tr><td>${i+1}</td><td>${esc(z.n)}</td><td class="k-${z.k}">${z.k}</td><td>${z.hops}</td><td>${z.q}</td><td>${fmt(z.val)}</td><td>${st>=0?"<b>"+(st+1)+"</b>":"—"}</td></tr>`;}).join("")||`<tr><td colspan=7 class="m">Sem zona com T${TIER} nos dados (ou sem preço) para este recurso.</td></tr>`;
  const steps=(r,label)=>{const o=r.c.order;if(!o.length)return`<div class="step"><b>${label}:</b> <span class="m">sem zona para este tier.</span></div>`;
   return`<div class="step"><b>${label}</b> (${r.c.path.length-1} saltos): `+o.map((id,i)=>`<b class="n">${i+1}</b>${esc(nm(id))}`).join(" → ")+` → volta a <b>${rc}</b><br><span class="m">${nmList(r.c.path)}</span></div>`;};
  $("steps").innerHTML=`<div class="step deliver"><b>Entrega:</b> depois de refinar em <b>${rc}</b>, siga a seta verde até <b>${chosen?chosen.c:"—"}</b>${chosen?` (${chosen.hops} zonas): <span class="m">${nmList(chosen.p)}</span>`:""}</div>`+
   steps(R.seg,"Coleta só por zonas seguras")+steps(R.verm,"Coleta incluindo zonas vermelhas")+steps(R.amar,"Coleta nas zonas amarelas prováveis");
- const others=top.filter(z=>!stopIds.includes(z.id));
+ const others=top.concat(safeAll.slice(0,6)).filter((z,i,a)=>!stopIds.includes(z.id)&&a.findIndex(y=>y.id===z.id)===i);
  $("map").innerHTML=drawMap(rc,chosen?chosen.p:null,chosen?chosen.c:null,pick.c.path,pick.col,stopObj,others);
  /* melhor base para se estabelecer */
  const bases=SAFE_CITIES.map(c=>{const p=plan(c),zz=zonesFor(G.cities[c],p),bs=zz.zs.filter(z=>SAFE.includes(z.k))[0];return{c,p,bs,bonus:c===BONUS};})
