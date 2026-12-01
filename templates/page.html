@@ -75,7 +75,7 @@ __STYLE__
 </dl></details>
 
 <div class="warn"><b>Antes de confiar nos números:</b> a contagem de recurso por zona vem dos dados oficiais do jogo (animais para pele, 1 unidade por animal, uma estimativa). Nesses dados T4 e T5 aparecem só em poucas zonas azuis (T4) e em zonas vermelhas; zonas amarelas são T5 ou T6 mas o arquivo não lista recurso nelas, então aparecem à parte como estimativa. Zona vermelha: se morrer, perde o equipamento. Confira no jogo o que se perde em zona amarela. As rotas não contam portais nem estradas de Avalon.</div>
-<div class="note">Tudo é recalculado quando os preços mudam e quando você mexe nos ajustes. Lucro = receita líquida (preço menos 4% ou 8% de imposto e 2,5% de ordem) menos custo de refinar. Receitas de refino: 2, 2, 3, 4, 5 e 5 brutos para T3 a T8, mais 1 refinado do tier anterior. "~" = média do histórico. Preços de ordens atuais têm prioridade sobre o histórico.</div>
+<div class="note">Tudo é recalculado quando os preços mudam e quando você mexe nos ajustes. Lucro = receita líquida (preço menos 4% ou 8% de imposto e 2,5% de ordem) menos custo de refinar. Preço de venda usado = o menor entre a ordem mais barata de agora e a média dos últimos 5 dias (para não contar ordens fora da curva); o "pedido" aparece entre parênteses quando é maior. Receitas de refino: 2, 2, 3, 4, 5 e 5 brutos para T3 a T8, mais 1 refinado do tier anterior. "~" = média do histórico. Preços de ordens atuais têm prioridade sobre o histórico.</div>
 <footer>Projeto de fã, sem vínculo com a Sandbox Interactive. Dados: Albion Online Data Project e ao-bin-dumps.</footer>
 </div>
 <script>
@@ -109,7 +109,9 @@ async function load(){
   calc();
  }catch(e){$("msg").textContent=e.message;}
 }
-function price(id,c){const l=P[id]?.[c],h=H[id]?.[c];if(l)return{p:l,est:false,vol:h?h.vol:null};if(h)return{p:h.avg,est:true,vol:h.vol};return null;}
+function price(id,c){const l=P[id]?.[c],h=H[id]?.[c];if(l)return{p:l,est:false,vol:h?h.vol:null,avg:h?h.avg:null};if(h)return{p:h.avg,est:true,vol:h.vol,avg:h.avg};return null;}
+/* preço de venda realista: o menor entre a ordem mais barata de agora e a média dos últimos dias (evita ordens fora da curva) */
+const sellP=x=>x.avg?Math.min(x.p,x.avg):x.p;
 const sellCities=rc=>CITIES.filter(c=>c!==rc&&!($("noc").checked&&c==="Caerleon"));
 /* ---- plano de refino numa cidade, para todos os tiers (T3 a T8) ---- */
 function plan(rc){
@@ -118,7 +120,7 @@ function plan(rc){
   const rpx=price(`T${t}_${KEY}`,rc),ppx=price(`T${t-1}_${REF}`,rc),ref=`T${t}_${REF}`;
   if(!rpx||!ppx){rows[t]={t,miss:true};continue;}
   const cost=(QTY[t]*rpx.p+ppx.p)*(1-ret);
-  const cells=sc.map(c=>{const x=price(ref,c);if(!x)return{c,none:true};const net=x.p*(1-tax);return{c,x,net,profit:net-cost};});
+  const cells=sc.map(c=>{const x=price(ref,c);if(!x)return{c,none:true};const sp=sellP(x),net=sp*(1-tax);return{c,x,sp,net,profit:net-cost};});
   const best=cells.filter(z=>!z.none).sort((p,q)=>q.profit-p.profit)[0];
   const perraw=best?(best.net-ppx.p*(1-ret))/(QTY[t]*(1-ret)):null;
   rows[t]={t,rpx,ppx,cost,cells,best,perraw};
@@ -196,7 +198,7 @@ function calc(){
   a=`<tr><td>T${TIER}</td><td>${rpx.est?"~":""}${fmt(rpx.p)}</td><td>${ppx.est?"~":""}${fmt(ppx.p)}</td><td>${fmt(cost)}</td>`+
    (best?`<td class="${best.profit>0?"g":"r"}">${fmt(best.profit)}<small>${best.c}</small></td><td>${fmt(perraw)}</td><td class="${perraw>rpx.p?"g":"r"}">${rpx.est?"~":""}${fmt(rpx.p)}<small>${((perraw/rpx.p-1)*100).toFixed(0)}% ${perraw>rpx.p?"a mais refinando":"a menos refinando"}</small></td>`:`<td colspan=3 class="m">sem preço de venda</td>`)+"</tr>";
   b=`<tr><td>T${TIER}</td>`+sc.map(c=>{const z=cells.find(e=>e.c===c);if(!z||z.none)return`<td class="m">sem dados</td>`;cityProfit[c]=z.profit;
-   const top=best&&best.c===c;return`<td class="${top?"top":""}"><span class="${z.profit>0?"g":"r"}">${fmt(z.profit)}</span><small>${z.x.est?"~":""}${fmt(z.x.p)}${z.x.vol?" · "+fmt(z.x.vol)+"/dia":""}</small></td>`;}).join("")+"</tr>";}
+   const top=best&&best.c===c;return`<td class="${top?"top":""}"><span class="${z.profit>0?"g":"r"}">${fmt(z.profit)}</span><small>${z.x.est?"~":""}${fmt(z.sp)}${z.sp<z.x.p-1?` (pedido ${fmt(z.x.p)})`:""}${z.x.vol?" · "+fmt(z.x.vol)+"/dia":""}</small></td>`;}).join("")+"</tr>";}
  $("t1").innerHTML=a;$("h2").innerHTML=h;$("t2").innerHTML=b;
  /* rotas de entrega (menor caminho por zonas azuis/amarelas) */
  const{d:dS,prev:pS}=dijk(home,SAFE);
@@ -244,7 +246,7 @@ function calc(){
  {const best=sel&&!sel.miss?sel.best:null,vol=best&&best.x.vol?best.x.vol:null,profit=best?best.profit:null,margin=best?profit/sel.cost*100:null;
   let cls="mid",tag="Sem dados",txt=`Ainda faltam preços de T${TIER} (bruto ou refinado anterior) em ${rc}. Abra o mercado no jogo com o cliente rodando, ou escolha outro tier.`;
   if(best){const liq=vol==null?"volume desconhecido":vol>=5000?"mercado grande":vol>=500?"mercado médio":"mercado pequeno";
-   const detail=`Você gasta cerca de <b>${fmt(sel.cost)}</b> por refino (já com ${(pl_.ret*100).toFixed(1).replace(".",",")}% de retorno de materiais em ${rc}), vende por <b>${fmt(best.x.p)}</b> em <b>${best.c}</b> (<b>${fmt(best.net)}</b> depois das taxas) e sobram <b>${fmt(profit)}</b> (${margin.toFixed(0)}% do custo). ${vol!=null?`Vendem uns ${fmt(vol)} por dia lá (${liq}).`:"Não há volume de vendas registrado."}`;
+   const detail=`Você gasta cerca de <b>${fmt(sel.cost)}</b> por refino (já com ${(pl_.ret*100).toFixed(1).replace(".",",")}% de retorno de materiais em ${rc}), vende por <b>${fmt(best.sp)}</b> em <b>${best.c}</b> (<b>${fmt(best.net)}</b> depois das taxas) e sobram <b>${fmt(profit)}</b> (${margin.toFixed(0)}% do custo). ${vol!=null?`Vendem uns ${fmt(vol)} por dia lá (${liq}).`:"Não há volume de vendas registrado."}`;
    if(profit<=0){cls="no";tag="Não compensa";txt=`Refinar T${TIER} dá prejuízo agora. ${detail}`;}
    else if(margin>=10&&vol!=null&&vol>=2000){cls="ok";tag="Vale a pena";txt=detail;}
    else{cls="mid";tag="Lucro pequeno ou mercado fino";txt=`${detail} Dá lucro, mas a margem é baixa ou o mercado é pequeno: confira antes de comprar muito material.`;}}

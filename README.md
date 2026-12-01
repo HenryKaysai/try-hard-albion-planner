@@ -101,6 +101,8 @@ lucro            = receita líquida - custo por refino
 vale por bruto   = (receita líquida - refinado anterior x (1 - retorno)) / (qtd bruta x (1 - retorno))
 ```
 
+**Preço de venda realista:** o preço usado para vender é o **menor** entre a ordem de venda mais barata de agora e a média dos últimos 5 dias na cidade. Isso evita contar ordens fora da curva (por exemplo, um pico de 50 mil num item que na prática vende a 18 mil). O preço pedido aparece entre parênteses quando é maior. Os materiais que você compra usam a ordem mais barata.
+
 Valores usados (confira no jogo, eles podem mudar):
 
 - **Quantidade de bruto por refino:** 2, 3, 4, 5, 5 para T4 a T8, mais 1 refinado do tier anterior.

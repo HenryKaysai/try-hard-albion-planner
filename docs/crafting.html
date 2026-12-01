@@ -127,7 +127,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px;text-align:center}
 </dl></details>
 
 <div class="warn">Receitas tiradas dos dados oficiais do jogo (<code>ao-bin-dumps/items.json</code>). Entram só itens feitos apenas com os cinco refinados do mesmo tier, em qualidade normal e sem encantamento. Itens que pedem artefato, relíquia ou outro item não aparecem. Os nomes são os nomes internos do jogo, em inglês.</div>
-<div class="note">Não conta: retorno de materiais ao fabricar, taxa da estação de fabricação, foco, bônus de especialização, nem o seu tempo. O volume vem do histórico dos últimos dias na cidade de venda.</div>
+<div class="note">Preço de venda usado = o menor entre a ordem mais barata de agora e a média dos últimos 5 dias, para não contar ordens fora da curva (o "pedido" aparece entre parênteses quando é maior). Não conta: retorno de materiais ao fabricar, taxa da estação de fabricação, foco, bônus de especialização, nem o seu tempo. O volume vem do histórico dos últimos dias na cidade de venda.</div>
 <footer>Projeto de fã, sem vínculo com a Sandbox Interactive. Dados: Albion Online Data Project e ao-bin-dumps.</footer>
 </div>
 <script>
@@ -163,7 +163,9 @@ async function load(){
   $("msg").textContent="Preços e histórico carregados às "+new Date().toLocaleTimeString("pt-BR")+".";calc();
  }catch(e){$("msg").textContent=e.message;}
 }
-function price(id,c){const l=P[id]?.[c],h=H[id]?.[c];if(l)return{p:l.p,est:false,vol:h?h.vol:null};if(h)return{p:h.avg,est:true,vol:h.vol};return null;}
+function price(id,c){const l=P[id]?.[c],h=H[id]?.[c];if(l)return{p:l.p,est:false,vol:h?h.vol:null,avg:h?h.avg:null};if(h)return{p:h.avg,est:true,vol:h.vol,avg:h.avg};return null;}
+/* preço de venda realista: o menor entre a ordem mais barata de agora e a média dos últimos dias (evita ordens fora da curva) */
+const sellP=x=>x.avg?Math.min(x.p,x.avg):x.p;
 function matPrice(mat){const id=`T${TIER}_${mat}`,bc=$("bc").value;
  if(bc!=="auto")return price(id,bc);let b=null;for(const c of CITIES){if(c==="Caerleon")continue;const x=price(id,c);if(x&&(!b||x.p<b.p))b=x;}return b;}
 function calc(){
@@ -175,10 +177,10 @@ function calc(){
   let cost=0,ok=true,est=false;
   for(const[m,n]of r[3]){const x=matPrice(m);if(!x){ok=false;break;}cost+=n*x.p;if(x.est)est=true;}
   if(!ok)continue;
-  let best=null;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const x=price(r[0],c);if(x&&(!best||x.p>best.p))best={...x,c};}
+  let best=null;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const x=price(r[0],c);if(x&&(!best||sellP(x)>sellP(best)))best={...x,c,sp:sellP(x)};}
   if(!best)continue;
   const vol=best.vol||0;if(vol<mv)continue;
-  const net=best.p*(1-tax);rows.push({r,cost,best,net,profit:net-cost,margin:(net-cost)/cost*100,vol,est:est||best.est});
+  const net=best.sp*(1-tax);rows.push({r,cost,best,net,profit:net-cost,margin:(net-cost)/cost*100,vol,est:est||best.est});
  }
 
  {const kp=(t,v,s)=>`<div class="kpi"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
@@ -192,7 +194,7 @@ function calc(){
  const byCat={};for(const x of rows){const k=catKey(x.r);if(!byCat[k]||x.profit>byCat[k].profit)byCat[k]=x;}
  $("cats").innerHTML=Object.entries(byCat).sort((a,b)=>b[1].profit-a[1].profit).slice(0,12).map(([k,x])=>`<tr><td>${esc(k)}</td><td>${esc(human(x.r[0]))}</td><td class="${x.profit>0?"g":"r"}">${fmt(x.profit)}</td><td>${x.margin.toFixed(0)}%</td><td>${fmt(x.vol)}</td></tr>`).join("")||`<tr><td colspan=5 class="m">Sem dados suficientes para este tier. Abra o mercado no jogo e clique em Buscar.</td></tr>`;
  const list=rows.filter(x=>cat==="all"||catKey(x.r)===cat).sort((a,b)=>b.profit-a.profit).slice(0,60);
- $("items").innerHTML=list.map(x=>`<tr><td>${esc(human(x.r[0]))}${x.est?" ~":""}</td><td class="m">${esc(catKey(x.r))}</td><td>${x.r[3].map(([m,n])=>n+" "+MATNAME[m]).join(" + ")}</td><td>${fmt(x.cost)}</td><td>${x.best.c}<small>${x.best.est?"~":""}${fmt(x.best.p)}</small></td><td>${fmt(x.net)}</td><td class="${x.profit>0?"g":"r"}">${fmt(x.profit)}</td><td>${x.margin.toFixed(0)}%</td><td>${fmt(x.vol)}</td></tr>`).join("")||`<tr><td colspan=9 class="m">Nenhum item com preço e volume suficientes. Baixe o volume mínimo ou abra o mercado no jogo.</td></tr>`;
+ $("items").innerHTML=list.map(x=>`<tr><td>${esc(human(x.r[0]))}${x.est?" ~":""}</td><td class="m">${esc(catKey(x.r))}</td><td>${x.r[3].map(([m,n])=>n+" "+MATNAME[m]).join(" + ")}</td><td>${fmt(x.cost)}</td><td>${x.best.c}<small>${x.best.est?"~":""}${fmt(x.best.sp)}${x.best.sp<x.best.p-1?` (pedido ${fmt(x.best.p)})`:""}</small></td><td>${fmt(x.net)}</td><td class="${x.profit>0?"g":"r"}">${fmt(x.profit)}</td><td>${x.margin.toFixed(0)}%</td><td>${fmt(x.vol)}</td></tr>`).join("")||`<tr><td colspan=9 class="m">Nenhum item com preço e volume suficientes. Baixe o volume mínimo ou abra o mercado no jogo.</td></tr>`;
 }
 function buildCats(){const keep=$("cat").value||"all";const set=[...new Set(tierItems().map(catKey))].sort();
  $("cat").innerHTML='<option value="all">Todas</option>'+set.map(k=>`<option ${k===keep?"selected":""}>${esc(k)}</option>`).join("");}
