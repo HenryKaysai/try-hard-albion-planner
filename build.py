@@ -16,6 +16,8 @@ import json, os, re, sys, urllib.request
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, "data", "world.json")
 URL = "https://raw.githubusercontent.com/ao-data/ao-bin-dumps/master/cluster/world.json"
+ITEMS_DATA = os.path.join(ROOT, "data", "items.json")
+ITEMS_URL = "https://raw.githubusercontent.com/ao-data/ao-bin-dumps/master/items.json"
 
 # arquivo, ID do recurso bruto, ID do refinado, nome da página, nome bruto, nome refinado, cidade com bônus
 RESOURCES = [
@@ -38,6 +40,35 @@ def load_world():
         urllib.request.urlretrieve(URL, DATA)
     with open(DATA, encoding="utf8") as f:
         return json.load(f)["world"]["clusters"]["cluster"]
+
+
+def load_items():
+    if not os.path.exists(ITEMS_DATA):
+        os.makedirs(os.path.dirname(ITEMS_DATA), exist_ok=True)
+        print("Baixando items.json (~17 MB)...", file=sys.stderr)
+        urllib.request.urlretrieve(ITEMS_URL, ITEMS_DATA)
+    with open(ITEMS_DATA, encoding="utf8") as f:
+        return json.load(f)["items"]
+
+
+def recipes(items):
+    """Itens T4-T8 (sem encantamento) feitos só com os cinco refinados do mesmo tier."""
+    mats = "METALBAR|LEATHER|CLOTH|PLANKS|STONEBLOCK"
+    out = []
+    for grp in ("weapon", "equipmentitem"):
+        for it in items[grp]:
+            n = it["@uniquename"]
+            m = re.match(r"^T([4-8])_", n)
+            if not m or "@" in n or "_LEVEL" in n or "@shopcategory" not in it:
+                continue
+            t = m.group(1)
+            for cr in lst(it.get("craftingrequirements")):
+                rs = lst(cr.get("craftresource"))
+                if rs and all(re.fullmatch(rf"T{t}_({mats})", r["@uniquename"]) for r in rs):
+                    out.append([n, it["@shopcategory"], it.get("@shopsubcategory1", ""),
+                                [[r["@uniquename"].split("_", 1)[1], int(r["@count"])] for r in rs]])
+                    break
+    return out
 
 
 def lst(x):
@@ -107,6 +138,11 @@ def biome_levels(clusters):
     return lv
 
 
+def nav_html(active):
+    links = "".join(f'<a href="{r[0]}.html"{" class=on" if r[0] == active else ""}>{r[3]}</a>' for r in RESOURCES)
+    return links + f'<a href="crafting.html"{" class=on" if active == "crafting" else ""}>Crafting</a>'
+
+
 def main():
     clusters = load_world()
     levels = biome_levels(clusters)
@@ -137,7 +173,7 @@ def main():
                 zones[i]["p"] = levels.get(biome(c), {}).get(res, 0)
                 zones[i]["zt"] = zone_tier(c)
         graph = json.dumps({"z": zones, "cities": CITIES}, ensure_ascii=False, separators=(",", ":"))
-        nav = "".join(f'<a href="{r[0]}.html"{" class=on" if r[0] == fname else ""}>{r[3]}</a>' for r in RESOURCES)
+        nav = nav_html(fname)
         page = (template.replace("__NAME__", name).replace("__KEY__", res).replace("__REF__", ref)
                 .replace("__RAWNAME__", rawname).replace("__REFNAME__", refname).replace("__BONUS__", home)
                 .replace("__NAV__", nav).replace("__GRAPH__", graph))
@@ -145,7 +181,14 @@ def main():
             f.write(page)
         print("ok", fname, f"({len(page) // 1024} KB)")
 
-    links = "".join(f'<li><a href="{r[0]}.html">{r[3]}</a> ({r[4]} e {r[5]})</li>' for r in RESOURCES)
+    # página de crafting
+    rec = recipes(load_items())
+    ctpl = open(os.path.join(ROOT, "templates", "crafting.html"), encoding="utf8").read()
+    with open(os.path.join(ROOT, "docs", "crafting.html"), "w", encoding="utf8") as f:
+        f.write(ctpl.replace("__NAV__", nav_html("crafting")).replace("__RECIPES__", json.dumps(rec, separators=(",", ":"))))
+    print("ok crafting", len(rec), "itens")
+
+    links = "".join(f'<li><a href="{r[0]}.html">{r[3]}</a> ({r[4]} e {r[5]})</li>' for r in RESOURCES) + '<li><a href="crafting.html">Crafting</a> (itens feitos com os refinados)</li>'
     index = ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
              '<title>Try Hard Albion Planner</title><style>body{font-family:system-ui,sans-serif;background:#14161a;color:#e6e6e6;'
              'padding:24px;max-width:700px}a{color:#7fb0ff}</style></head><body><h1>Try Hard Albion Planner</h1>'

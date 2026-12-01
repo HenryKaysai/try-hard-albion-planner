@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crafting - Albion</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#14161a;color:#e6e6e6;margin:0;padding:20px;max-width:1200px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 6px}
+.nav{margin:6px 0 12px;font-size:14px}.nav a{color:#7fb0ff;margin-right:12px;text-decoration:none}.nav a.on{color:#fff;font-weight:700}
+.tiers{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.chip{background:#1e232b;border:2px solid #3a404a;border-radius:10px;padding:8px 14px;color:#e6e6e6;cursor:pointer;font-size:16px;font-weight:700;min-width:74px;text-align:center}
+.chip.on{background:#2d6cdf;border-color:#7fb0ff}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:14px}
+select,button.go{background:#23272e;color:#e6e6e6;border:1px solid #3a404a;border-radius:6px;padding:7px 10px;font-size:14px}
+button.go{cursor:pointer;background:#2d6cdf;border-color:#2d6cdf}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 9px;border-bottom:1px solid #2a2f37;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{background:#1b1e24}
+small{color:#8a8f98;display:block;font-size:11.5px}
+.g{color:#4ade80;font-weight:600}.r{color:#f87171}.m{color:#888}
+#msg{margin:8px 0;color:#bbb}
+.note{color:#999;font-size:12.5px;margin-top:14px;line-height:1.55}
+.warn{background:#2a2312;border:1px solid #5a4a1a;border-radius:8px;padding:10px 12px;font-size:13px;color:#e9d9a6;margin-top:16px;line-height:1.5}
+.scroll{overflow-x:auto}
+</style></head><body>
+<h1>Crafting com os refinados</h1>
+<div class="nav">__NAV__</div>
+<div style="font-size:14px;font-weight:600">Tier do item</div>
+<div class="tiers" id="tiers"></div>
+<div class="bar">
+ <label>Servidor <select id="srv"><option value="west">América (West)</option><option value="europe">Europa</option><option value="east">Ásia (East)</option></select></label>
+ <label>Categoria <select id="cat"></select></label>
+ <label>Comprar material em <select id="bc"></select></label>
+ <label>Volume mínimo <select id="mv"><option value="0">qualquer</option><option value="20" selected>20 por dia</option><option value="100">100 por dia</option><option value="500">500 por dia</option></select></label>
+ <label><input type="checkbox" id="prem" checked> Premium</label>
+ <label><input type="checkbox" id="noc" checked> Ignorar Caerleon</label>
+ <button class="go" id="go">Buscar preços</button>
+</div>
+<div id="msg"></div>
+
+<h2>Melhores categorias para fabricar (T<span class="tn"></span>)</h2>
+<div class="scroll"><table><thead><tr><th>Categoria</th><th>Melhor item</th><th>Lucro por item</th><th>Margem</th><th>Vol./dia</th></tr></thead><tbody id="cats"></tbody></table></div>
+
+<h2>Itens, do mais lucrativo ao menos (T<span class="tn"></span>)</h2>
+<div class="scroll"><table><thead><tr><th>Item</th><th>Categoria</th><th>Materiais</th><th>Custo dos materiais</th><th>Vender em</th><th>Receita líquida</th><th>Lucro</th><th>Margem</th><th>Vol./dia</th></tr></thead><tbody id="items"></tbody></table></div>
+
+<div class="warn">Receitas tiradas dos dados oficiais do jogo (<code>ao-bin-dumps/items.json</code>). Entram só itens feitos apenas com os cinco refinados do mesmo tier (barras, couro, tecido, tábuas e blocos de pedra), em qualidade normal e sem encantamento. Itens que pedem artefato, relíquia ou outro item não aparecem. Os nomes mostrados são os nomes internos do jogo em inglês.</div>
+<div class="note">
+Custo dos materiais = quantidade x preço do refinado no mercado (na cidade escolhida, ou na mais barata). Receita líquida = preço de venda menos 4% (premium) ou 8% de imposto e 2,5% de ordem. Lucro = receita líquida menos custo dos materiais.
+Não conta: retorno de materiais ao fabricar, taxa da estação de fabricação, foco, bônus de especialização, nem o seu tempo. Se você produz o refinado sozinho, o custo real é menor que o do mercado.
+"~" marca preço estimado pela média do histórico. O volume vem do histórico dos últimos dias na cidade de venda.
+</div>
+<script>
+const RECIPES=__RECIPES__;
+const MATNAME={METALBAR:"barras",LEATHER:"couro",CLOTH:"tecido",PLANKS:"tábuas",STONEBLOCK:"blocos"};
+const CITIES=["Caerleon","Bridgewatch","Fort Sterling","Lymhurst","Martlock","Thetford"];
+const $=id=>document.getElementById(id);
+let TIER=4,P={},H={},loadedTier=null;
+try{const t=+localStorage.getItem("ctier");if(t>=4&&t<=8)TIER=t;}catch(e){}
+$("bc").innerHTML='<option value="auto">cidade mais barata</option>'+CITIES.filter(c=>c!=="Caerleon").map(c=>`<option>${c}</option>`).join("");
+const fmt=n=>Math.round(n).toLocaleString("pt-BR");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const human=n=>n.replace(/^T\d_/,"").replace(/_/g," ").toLowerCase();
+const catKey=r=>r[1]+" / "+r[2];
+const base=()=>`https://${$("srv").value}.albion-online-data.com/api/v2/stats`;
+const locs=CITIES.map(encodeURIComponent).join(",");
+const chunks=(a,n)=>{const o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o;};
+function tierItems(){return RECIPES.filter(r=>r[0].startsWith(`T${TIER}_`));}
+function tierIds(){const m=["METALBAR","LEATHER","CLOTH","PLANKS","STONEBLOCK"].map(x=>`T${TIER}_${x}`);return[...m,...tierItems().map(r=>r[0])];}
+async function load(){
+ $("msg").textContent="Buscando preços…";
+ const ids=tierIds();P={};H={};
+ try{
+  for(const ch of chunks(ids,40)){const r=await fetch(`${base()}/prices/${ch.join(",")}?locations=${locs}&qualities=1`);
+   if(!r.ok)throw new Error(r.status===429?"Limite da API: espere 1 minuto e clique em Buscar.":"Erro "+r.status);
+   for(const d of await r.json()){if(d.sell_price_min)(P[d.item_id]??={})[d.city]={p:d.sell_price_min,est:false};}}
+  $("msg").textContent="Buscando histórico…";calc();
+  const f=d=>d.toISOString().slice(0,10);
+  try{for(const ch of chunks(ids,40)){const r=await fetch(`${base()}/history/${ch.join(",")}?locations=${locs}&time-scale=24&qualities=1&date=${f(new Date(Date.now()-10*864e5))}&end_date=${f(new Date())}`);
+    if(!r.ok)break;for(const e of await r.json()){const a=e.data.slice(-5),n=a.reduce((x,y)=>x+y.item_count,0);if(!n)continue;
+     (H[e.item_id]??={})[e.location]={avg:a.reduce((x,y)=>x+y.avg_price*y.item_count,0)/n,vol:n/a.length};}}}catch(e){}
+  loadedTier=TIER;
+  $("msg").textContent="Preços e histórico carregados às "+new Date().toLocaleTimeString("pt-BR")+".";calc();
+ }catch(e){$("msg").textContent=e.message;}
+}
+function price(id,c){const l=P[id]?.[c],h=H[id]?.[c];if(l)return{p:l.p,est:false,vol:h?h.vol:null};if(h)return{p:h.avg,est:true,vol:h.vol};return null;}
+function matPrice(mat){const id=`T${TIER}_${mat}`,bc=$("bc").value;
+ if(bc!=="auto")return price(id,bc);let b=null;for(const c of CITIES){if(c==="Caerleon")continue;const x=price(id,c);if(x&&(!b||x.p<b.p))b=x;}return b;}
+function calc(){
+ document.querySelectorAll(".tn").forEach(e=>e.textContent=TIER);
+ $("tiers").innerHTML=[4,5,6,7,8].map(t=>`<button class="chip ${t===TIER?"on":""}" data-t="${t}">T${t}</button>`).join("");
+ document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{TIER=+b.dataset.t;try{localStorage.setItem("ctier",TIER);}catch(e){}buildCats();calc();if(loadedTier!==TIER)load();});
+ const tax=($("prem").checked?0.04:0.08)+0.025,mv=+$("mv").value,cat=$("cat").value,rows=[];
+ for(const r of tierItems()){
+  let cost=0,ok=true,est=false;
+  for(const[m,n]of r[3]){const x=matPrice(m);if(!x){ok=false;break;}cost+=n*x.p;if(x.est)est=true;}
+  if(!ok)continue;
+  let best=null;for(const c of CITIES){if(c==="Caerleon"&&$("noc").checked)continue;const x=price(r[0],c);if(x&&(!best||x.p>best.p))best={...x,c};}
+  if(!best)continue;
+  const vol=best.vol||0;if(vol<mv)continue;
+  const net=best.p*(1-tax);rows.push({r,cost,best,net,profit:net-cost,margin:(net-cost)/cost*100,vol,est:est||best.est});
+ }
+ /* melhores categorias */
+ const byCat={};for(const x of rows){const k=catKey(x.r);if(!byCat[k]||x.profit>byCat[k].profit)byCat[k]=x;}
+ $("cats").innerHTML=Object.entries(byCat).sort((a,b)=>b[1].profit-a[1].profit).slice(0,12).map(([k,x])=>`<tr><td>${esc(k)}</td><td>${esc(human(x.r[0]))}</td><td class="${x.profit>0?"g":"r"}">${fmt(x.profit)}</td><td>${x.margin.toFixed(0)}%</td><td>${fmt(x.vol)}</td></tr>`).join("")||`<tr><td colspan=5 class="m">Sem dados suficientes para este tier. Abra o mercado no jogo e clique em Buscar.</td></tr>`;
+ const list=rows.filter(x=>cat==="all"||catKey(x.r)===cat).sort((a,b)=>b.profit-a.profit).slice(0,60);
+ $("items").innerHTML=list.map(x=>`<tr><td>${esc(human(x.r[0]))}${x.est?" ~":""}</td><td class="m">${esc(catKey(x.r))}</td><td>${x.r[3].map(([m,n])=>n+" "+MATNAME[m]).join(" + ")}</td><td>${fmt(x.cost)}</td><td>${x.best.c}<small>${x.best.est?"~":""}${fmt(x.best.p)}</small></td><td>${fmt(x.net)}</td><td class="${x.profit>0?"g":"r"}">${fmt(x.profit)}</td><td>${x.margin.toFixed(0)}%</td><td>${fmt(x.vol)}</td></tr>`).join("")||`<tr><td colspan=9 class="m">Nenhum item com preço e volume suficientes. Baixe o volume mínimo ou abra o mercado no jogo.</td></tr>`;
+}
+function buildCats(){const keep=$("cat").value||"all";const set=[...new Set(tierItems().map(catKey))].sort();
+ $("cat").innerHTML='<option value="all">Todas</option>'+set.map(k=>`<option ${k===keep?"selected":""}>${esc(k)}</option>`).join("");}
+buildCats();
+$("go").onclick=load;["cat","bc","mv","prem","noc"].forEach(i=>$(i).onchange=calc);$("srv").onchange=load;
+calc();load();
+</script></body></html>
